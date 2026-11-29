@@ -1,18 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { Layout, Button, Modal } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
-// prettier-ignore
-import { 
-    RedoOutlined, 
-    ArrowUpOutlined, 
-    FastBackwardOutlined, 
-    PauseCircleOutlined, 
-    ApiOutlined, 
-    FastForwardOutlined, 
-    PlayCircleOutlined, 
-    ClearOutlined, 
-    HighlightOutlined 
-} from "@ant-design/icons";
 import { RootState } from "../../stores";
 import { useSelector, useDispatch } from "react-redux";
 import { updateReadCurSentence, updateReadVideoCurrentTime, updateReadScrollPos } from "../../stores/reducers/status";
@@ -22,6 +10,16 @@ import Audio, { AudioRef } from "../Public/Audio";
 import Vocab from "./Vocab";
 import { useParams, useSearchParams } from "react-router-dom";
 import "./Index.scss";
+// prettier-ignore
+import { 
+    RedoOutlined, 
+    ArrowUpOutlined, 
+    FastBackwardOutlined, 
+    FastForwardOutlined, 
+    ClearOutlined, 
+    HighlightOutlined,
+    DashboardOutlined
+} from "@ant-design/icons";
 // prettier-ignore
 import { 
     scriptRead, 
@@ -57,9 +55,9 @@ const defaultEditSentence = {
 
 const shortcuts = [
     { button: "Numpad0", text: "To play" },
-    { button: "ArrowLeft", text: "To play the previous sentence" },
+    { button: "ControlRight", text: "To pause or resume" },
+    { button: "ArrowLeft", text: "To play the last sentence" },
     { button: "ArrowRight", text: "To play the next sentence" },
-    { button: "ControlRight", text: "To pause" },
     { button: "ArrowUp", text: "To speed up and play" },
     { button: "ArrowDown", text: "To speed down and play" },
 ];
@@ -81,7 +79,6 @@ const Index = () => {
         return vocabListAdded.sort((a, b) => a.definition.split(" | ")[0].length - b.definition.split(" | ")[0].length);
     }, [vocabList]);
     const curSentence = useSelector((state: RootState) => (state.status.readCurSentence === null ? sentenceList[0] : state.status.readCurSentence));
-    const [playButton, setPlayButton] = useState(<PlayCircleOutlined />);
     const [playSpeed, setPlaySpeed] = useState<number>(1);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editSentence, setEditSentence] = useState<any>(defaultEditSentence);
@@ -90,7 +87,7 @@ const Index = () => {
     const refSentenceMap = useRef(new Map<number, HTMLElement>());
     const refAudio = useRef<AudioRef>(null);
     const refState = useRef({ sentenceList, vocabList, curSentence, playSpeed });
-    const handlerPanelPlay = () => {
+    const handlerPanelPause = () => {
         if (refVideo.current) {
             const isPaused = refVideo.current.paused;
             if (isPaused) {
@@ -100,10 +97,9 @@ const Index = () => {
             } else {
                 refVideo.current.pause();
             }
-            setPlayButton(isPaused ? <PauseCircleOutlined /> : <PlayCircleOutlined />);
         }
     };
-    const handlerPanelPlayAgain = () => {
+    const handlerPanelPlay = () => {
         if (refVideo.current) {
             const playSpeed = refState.current.playSpeed;
             const curSentence = refState.current.curSentence;
@@ -111,7 +107,6 @@ const Index = () => {
                 refVideo.current.currentTime = curSentence.startTime / 1000;
                 refVideo.current.playbackRate = playSpeed;
                 refVideo.current.play();
-                setPlayButton(<PauseCircleOutlined />);
             }
         }
     };
@@ -126,7 +121,6 @@ const Index = () => {
                 refVideo.current.currentTime = prevSentence.startTime / 1000;
                 refVideo.current.playbackRate = playSpeed;
                 refVideo.current.play();
-                setPlayButton(<PauseCircleOutlined />);
                 dispatch(updateReadCurSentence(prevSentence));
             }
         }
@@ -142,7 +136,6 @@ const Index = () => {
                 refVideo.current.currentTime = nextSentence.startTime / 1000;
                 refVideo.current.playbackRate = playSpeed;
                 refVideo.current.play();
-                setPlayButton(<PauseCircleOutlined />);
                 dispatch(updateReadCurSentence(nextSentence));
             }
         }
@@ -157,7 +150,6 @@ const Index = () => {
                 refVideo.current.playbackRate = playSpeedMax;
                 refVideo.current.play();
                 setPlaySpeed(playSpeedMax);
-                setPlayButton(<PauseCircleOutlined />);
             }
         }
     };
@@ -171,7 +163,6 @@ const Index = () => {
                 refVideo.current.playbackRate = playSpeedMin;
                 refVideo.current.play();
                 setPlaySpeed(playSpeedMin);
-                setPlayButton(<PauseCircleOutlined />);
             }
         }
     };
@@ -179,7 +170,6 @@ const Index = () => {
         if (refVideo.current) {
             refVideo.current.currentTime = 0;
             refVideo.current.pause();
-            setPlayButton(<PlayCircleOutlined />);
             dispatch(updateReadCurSentence(sentenceList[0]));
             dispatch(updateReadVideoCurrentTime(0));
         }
@@ -197,21 +187,14 @@ const Index = () => {
         });
         setIsModalOpen(true);
     };
-    const handlerVideoEnded = () => {
-        setPlayButton(<PlayCircleOutlined />);
-    };
-    const handlerVideoPlay = async (e: any) => {
-        setPlayButton(<PauseCircleOutlined />);
-    };
-    const handlerVideoPause = async (e: any) => {
-        setPlayButton(<PlayCircleOutlined />);
-    };
+    const handlerVideoEnded = () => {};
+    const handlerVideoPlay = async (e: any) => {};
+    const handlerVideoPause = async (e: any) => {};
     const handlerVideoTimeUpdate = (e: any) => {
         const curSentence = refState.current.curSentence;
         if (curSentence) {
             if (e.target.currentTime >= curSentence.endTime / 1000) {
                 refVideo.current?.pause();
-                setPlayButton(<PlayCircleOutlined />);
             }
         }
     };
@@ -283,44 +266,6 @@ const Index = () => {
             });
         }
     };
-    const handlerBatchUpdateSentencePiece = async () => {
-        const confirmed = window.confirm("Do you confirm to do this?");
-        if (confirmed) {
-            const sentenceList = refState.current.sentenceList;
-            const vocabList = vocabListSorted.map((v) => v.definition.split(" | ")[0]);
-            sentenceList.forEach(async (sentence) => {
-                if (sentence.scriptId && sentence.paragraphId && sentence.id) {
-                    const pieceArr: any[] = sentence.piece ? sentence.piece.split("|") : [];
-                    const textArr = tokenize(sentence.text);
-                    textArr.forEach((t, index) => {
-                        if (vocabList.includes(t)) {
-                            pieceArr.push(`${index}`);
-                        }
-                    });
-                    const textArrNonDup = Array.from(new Set(pieceArr));
-                    await scriptSentenceUpdate({
-                        scriptId: sentence.scriptId,
-                        paragraphId: sentence.paragraphId,
-                        sentenceId: sentence.id,
-                        startTime: sentence.startTime,
-                        endTime: sentence.endTime,
-                        text: sentence.text,
-                        piece: textArrNonDup.sort((a: number, b: number) => a - b).join("|"),
-                    }).then((res) => {
-                        if (res.code !== 1) {
-                            alert("Failed to update");
-                        }
-                    });
-                }
-            });
-            scriptSentenceList({ scriptId: id }).then((res) => {
-                if (res.code === 1) {
-                    setSentenceList(res.data);
-                    alert("Succeed");
-                }
-            });
-        }
-    };
     const handlerToTop = () => {
         refScrollbar.current?.scrollTop(0);
     };
@@ -349,7 +294,11 @@ const Index = () => {
             }
             if (event.code === "Numpad0") {
                 event.preventDefault();
-                handlerPanelPlayAgain();
+                handlerPanelPlay();
+            }
+            if (event.code === "ControlRight") {
+                event.preventDefault();
+                handlerPanelPause();
             }
             if (event.code === "ArrowLeft") {
                 event.preventDefault();
@@ -358,10 +307,6 @@ const Index = () => {
             if (event.code === "ArrowRight") {
                 event.preventDefault();
                 handlerPanelPlayForward();
-            }
-            if (event.code === "ControlRight") {
-                event.preventDefault();
-                handlerPanelPlay();
             }
             if (event.code === "ArrowUp") {
                 event.preventDefault();
@@ -415,14 +360,13 @@ const Index = () => {
             </div>
             <div className="main-inner-item-main" style={{ position: "relative", padding: "32px 0 0" }}>
                 <section id="panel">
-                    <Button icon={<RedoOutlined />} onClick={handlerPanelPlayAgain} className="btn-brass-dial"></Button>
+                    <Button icon={<RedoOutlined />} onClick={handlerPanelPlay} className="btn-brass-dial"></Button>
                     <Button icon={<FastBackwardOutlined />} onClick={handlerPanelPlayBackward} className="btn-brass-dial"></Button>
-                    <Button icon={playButton} onClick={handlerPanelPlay} className="btn-brass-dial">
+                    <Button icon={<DashboardOutlined />} className="btn-brass-dial">
                         {playSpeed}
                     </Button>
                     <Button icon={<FastForwardOutlined />} onClick={handlerPanelPlayForward} className="btn-brass-dial"></Button>
                     <Button icon={<ClearOutlined />} onClick={handlerPanelPlayClear} className="btn-brass-dial"></Button>
-                    <Button icon={<ApiOutlined />} onClick={handlerBatchUpdateSentencePiece} className="btn-brass-dial"></Button>
                     <Button icon={<HighlightOutlined />} onClick={handlerPanelSentenceOpen} className="btn-brass-dial"></Button>
                 </section>
                 <Scrollbars ref={refScrollbar}>

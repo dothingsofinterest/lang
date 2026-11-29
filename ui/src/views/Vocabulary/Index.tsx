@@ -103,6 +103,7 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
     const [speechSpeed, setSpeechSpeed] = useState(150);
     const [externalSpeechDialog, setSExternalSpeechDialog] = useState(false);
     const [uploadImageDialog, setUploadImageDialog] = useState(false);
+    const [uploadImageTempURL, setUploadImageTempURL] = useState("");
     const [keyword, setKeyword] = useState("");
     const refAudio = useRef<AudioRef>(null);
     const handlerParseVocab = (text: string) => {
@@ -126,6 +127,7 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
                     formData.append("file", file, name);
                     const res = await vocabFileUploadImage({}, formData);
                     if (res.code === 1) {
+                        setUploadImageTempURL(`${UploadPrefix}/${res.data.filename}?${Date.now()}`);
                         setVocab({ ...vocab, image: res.data.filename });
                     }
                 } catch (e: any) {
@@ -170,7 +172,6 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
         setUploadImageDialog(false);
     };
     const onCancelUploadImageDialog = () => {
-        setVocab({ ...vocab, image: "" });
         setUploadImageDialog(false);
     };
     const handlerSpeechGenerate = async () => {
@@ -310,10 +311,13 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
     };
     const handlerVocabActivate = (vocab: Vocabulary) => {
         if (vocab) {
-            refAudio.current?.play(`${AssetsPrefix}/speech/${vocab.speech}?${Date.now()}`, 1);
+            const timestamp = Date.now();
+            refAudio.current?.play(`${AssetsPrefix}/speech/${vocab.speech}?${timestamp}`, 1);
+            setUploadImageTempURL(`${AssetsPrefix}/image/${vocab.image}?${timestamp}`);
             setVocab({
                 ...defaultVocab,
                 id: vocab.id,
+                image: vocab.image,
                 definition: vocab.definition,
                 explanation: vocab.explanation,
             });
@@ -405,7 +409,7 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
                     <Button className="btn" onClick={onClickUploadImage} icon={<FileImageOutlined />} />
                     <Modal title="Upload Image" className="upload-image-modal" open={uploadImageDialog} onOk={onOkUploadImageDialog} onCancel={onCancelUploadImageDialog}>
                         <div className="inner">
-                            <div className="image">{vocab.image && <img src={`${UploadPrefix}/${vocab.image}`} />}</div>
+                            <div className="image">{uploadImageTempURL && <img src={`${uploadImageTempURL}`} />}</div>
                             <Upload beforeUpload={handlerVocabUpdateImage} showUploadList={false}>
                                 <Button icon={<FileImageOutlined />} size="large" />
                             </Upload>

@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect, useImperativeHandle } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useImperativeHandle } from "react";
 import { Input } from "antd";
-import "./Index.scss";
 import type { InputRef } from "antd";
+import "./Index.scss";
 
 const tokenize = (text: string) => {
     return (
@@ -34,6 +34,7 @@ interface WritableProps {
 
 export interface WritableRef {
     focusOnFirst: () => void;
+    reload: () => void;
 }
 
 // prettier-ignore
@@ -46,12 +47,13 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
 }, ref) => {
     if (!sentence) return <></>;
     const data = manipulate(sentence);
+    const [version, setVersion] = useState<number>(0); 
     const [pieceStack, setPieceStack] = useState<number[]>(data.piece); 
     const refState = useRef({ pieceStack });
     const refInputsMap = useRef(new Map<number, InputRef>());
+    const refPendingFocus = useRef(false);
     const handlerOnType = (inputText: string, index: number) => {
-        const text = data.text;
-        if (inputText === text[index]) {
+        if (inputText === data.text[index]) {
             const pieceStack = [...refState.current.pieceStack];
             const pieceStackNew = pieceStack.filter((v) => v !== index);
             const curPieceIndex = pieceStack.findIndex((v) => v === index);
@@ -76,19 +78,30 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
         }
     };
     const handlerFocusOnFirst = () => {
-        const index = refState.current.pieceStack[0];
-        if (index !== undefined) {
-            refInputsMap.current.get(index)?.focus();
-        }
+        refInputsMap.current.get(0)?.focus();
+    };
+    const handlerReload = () => {
+        refPendingFocus.current = true;
+        refState.current = { pieceStack: data.piece };
+        setPieceStack(data.piece); // Reset PieceStack state
+        setVersion(prev => prev + 1); // Clear input values
     };
     useImperativeHandle(ref, () => ({
         focusOnFirst: handlerFocusOnFirst,
+        reload: handlerReload
     }));
     useEffect(() => {
         refState.current = { pieceStack };
     }, [pieceStack]);
+    useLayoutEffect(() => {
+        if (refPendingFocus.current) {
+            refPendingFocus.current = false;
+            refInputsMap.current.get(0)?.focus();
+        }
+    }, [version]);
+    console.log("writable");
     return (
-        <>
+       <React.Fragment key={version}>
             {data &&
                 data.text.map((piece: string, k: number) => {
                     return data.piece.includes(k) && (
@@ -112,7 +125,8 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
                         </React.Fragment>
                     );
                 })}
-        </>
+        </React.Fragment>
     );
 });
-export default Writable;
+
+export default React.memo(Writable);

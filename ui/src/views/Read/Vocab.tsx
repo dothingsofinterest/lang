@@ -62,5 +62,4 @@ const Vocab: React.FC<VocabProps> = ({ text, vocabList, onClick }) => {
     );
 };
 
-// export default Vocab;
 export default React.memo(Vocab);

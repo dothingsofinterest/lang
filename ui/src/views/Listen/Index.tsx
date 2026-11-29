@@ -1,32 +1,29 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Layout, Button } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import { RootState } from "../../stores";
 import { useSelector, useDispatch } from "react-redux";
 import { updateListenCurSentence } from "../../stores/reducers/status";
 import { strip } from "../../utils/number";
+import Writable from "./Writable";
+import "./Index.scss";
+import { Domain } from "../../settings.js";
+import Audio, { AudioRef } from "../Public/Audio";
+import { scriptRead, scriptSentenceList } from "../../api/requestAuth";
+import { useParams } from "react-router-dom";
 // prettier-ignore
 import { 
     EyeInvisibleOutlined, 
     EyeOutlined,
-    PlayCircleOutlined,
-    ClearOutlined
+    ClearOutlined,
+    FastBackwardOutlined,
+    FastForwardOutlined,
+    DashboardOutlined
 } from "@ant-design/icons";
-import Writable from "./Writable";
-import "./Writable";
-import "./Index.scss";
-import { Domain } from "../../settings.js";
-import Audio, { AudioRef } from "../Public/Audio";
-// prettier-ignore
-import { 
-    scriptRead, 
-    scriptSentenceList, 
-} from "../../api/requestAuth";
-import { useParams } from "react-router-dom";
 
 const shortcuts = [
     { button: "Enter", text: "To play" },
-    { button: "ControlRight", text: "To pause" },
+    { button: "ControlRight", text: "To pause or resume" },
     { button: "ArrowUp", text: "To speed up and play" },
     { button: "ArrowDown", text: "To speed down and play" },
 ];
@@ -37,6 +34,7 @@ const Index = () => {
     const [script, setScript] = useState<any>({});
     const [showAnswer, setShowAnswer] = useState<boolean>(false);
     const [playSpeed, setPlaySpeed] = useState<number>(1);
+    const [version, setVersion] = useState<number>(0);
     const curSentenceId = useSelector((state: RootState) => state.status.listenCurSentenceId);
     const refScrollbar = useRef<Scrollbars>(null);
     const refSentenceList = useRef<any[]>([]);
@@ -46,6 +44,20 @@ const Index = () => {
     const refVideo = useRef<HTMLVideoElement>(null);
     const refAudioPay = useRef<AudioRef>(null);
     const handlerPanelPlay = () => {
+        if (refVideo.current) {
+            const playSpeed = refPlaySpeed.current;
+            const sentenceList = refSentenceList.current;
+            const sentenceCurId = refSentenceCurId.current;
+            const sentenceCur = sentenceList.find(({ id }) => id === sentenceCurId);
+            const theSentence = sentenceCur ? sentenceCur : sentenceList[0];
+            if (theSentence && theSentence.startTime) {
+                refVideo.current.currentTime = theSentence.startTime / 1000;
+                refVideo.current.playbackRate = playSpeed;
+                refVideo.current.play();
+            }
+        }
+    };
+    const handlerPanelPause = () => {
         if (refVideo.current) {
             const isPaused = refVideo.current.paused;
             if (isPaused) {
@@ -57,17 +69,58 @@ const Index = () => {
             }
         }
     };
-    const handlerPanelPlayAgain = () => {
+    const handlerPanelPlayBackward = () => {
         if (refVideo.current) {
             const playSpeed = refPlaySpeed.current;
             const sentenceList = refSentenceList.current;
             const sentenceCurId = refSentenceCurId.current;
-            const sentenceCur = sentenceList.find(({ id }) => id === sentenceCurId);
-            const theSentence = sentenceCur ? sentenceCur : sentenceList[0];
-            if (theSentence && theSentence.startTime) {
-                refVideo.current.currentTime = theSentence.startTime / 1000;
+            const curSentenceIndex = sentenceList.findIndex(({ id }) => id === sentenceCurId);
+            const lastSentenceIndex = curSentenceIndex - 1;
+            const lastSentence = sentenceList[lastSentenceIndex < 0 ? 0 : lastSentenceIndex];
+            if (lastSentence && lastSentence.startTime) {
+                refVideo.current.currentTime = lastSentence.startTime / 1000;
                 refVideo.current.playbackRate = playSpeed;
                 refVideo.current.play();
+                refSentenceCurId.current = lastSentence.id;
+                dispatch(updateListenCurSentence(lastSentence.id));
+                const nextDom = refSentenceMap.current.get(lastSentence.id);
+                if (nextDom) {
+                    nextDom.reload();
+                }
+            }
+        }
+    };
+    const handlerPanelPlayForward = () => {
+        if (refVideo.current) {
+            const playSpeed = refPlaySpeed.current;
+            const sentenceList = refSentenceList.current;
+            const sentenceCurId = refSentenceCurId.current;
+            const curSentenceIndex = sentenceList.findIndex(({ id }) => id === sentenceCurId);
+            const nextSentenceIndex = curSentenceIndex + 1;
+            const nextSentence = sentenceList[nextSentenceIndex === sentenceList.length ? curSentenceIndex : nextSentenceIndex];
+            if (nextSentence && nextSentence.startTime) {
+                refVideo.current.currentTime = nextSentence.startTime / 1000;
+                refVideo.current.playbackRate = playSpeed;
+                refVideo.current.play();
+                refSentenceCurId.current = nextSentence.id;
+                dispatch(updateListenCurSentence(nextSentence.id));
+                const nextDom = refSentenceMap.current.get(nextSentence.id);
+                if (nextDom) {
+                    nextDom.reload();
+                }
+            }
+        }
+    };
+    const handlerPanelClearPlay = () => {
+        const sentenceList = refSentenceList.current;
+        if (sentenceList.length > 0) {
+            const firstSentence = sentenceList[0];
+            refSentenceCurId.current = firstSentence.id;
+            setVersion((prev) => prev + 1);
+            dispatch(updateListenCurSentence(firstSentence.id));
+            if (refVideo.current) {
+                refVideo.current.currentTime = firstSentence.startTime / 1000;
+                refVideo.current.pause();
             }
         }
     };
@@ -82,7 +135,7 @@ const Index = () => {
             }
         }
     };
-    const handlerOnComplete = (sentenceId: number) => {
+    const handlerOnComplete = useCallback((sentenceId: number) => {
         refAudioPay.current?.play("/audio/paid.mp3", 1);
         const index = refSentenceList.current.findIndex(({ id }) => id === sentenceId);
         const nextSentence = refSentenceList.current[index + 1];
@@ -93,7 +146,7 @@ const Index = () => {
                 nextDom.focusOnFirst();
             }
         }
-    };
+    }, []);
     const handlerPanelPlaySpeedUp = () => {
         if (refVideo.current) {
             const playSpeed = strip(refPlaySpeed.current + 0.2);
@@ -126,6 +179,19 @@ const Index = () => {
             }
         }
     };
+    const refCallbacks = useRef(new Map<number, (el: any) => void>());
+    const getRefCallback = (id: number) => {
+        if (!refCallbacks.current.has(id)) {
+            refCallbacks.current.set(id, (el) => {
+                if (el) {
+                    refSentenceMap.current.set(id, el);
+                } else {
+                    refSentenceMap.current.delete(id);
+                }
+            });
+        }
+        return refCallbacks.current.get(id)!;
+    };
     useEffect(() => {
         scriptRead({ scriptId: id }).then((res) => {
             if (res.code === 1) {
@@ -149,11 +215,11 @@ const Index = () => {
             }
             if (event.code === "Enter") {
                 event.preventDefault();
-                handlerPanelPlayAgain();
+                handlerPanelPlay();
             }
             if (event.code === "ControlRight") {
                 event.preventDefault();
-                handlerPanelPlay();
+                handlerPanelPause();
             }
             if (event.code === "ArrowUp") {
                 event.preventDefault();
@@ -187,14 +253,16 @@ const Index = () => {
             </div>
             <div className="main-inner-item-main" style={{ position: "relative", padding: "32px 0 0" }}>
                 <section id="panel">
+                    <Button icon={<FastBackwardOutlined />} className="btn" onClick={handlerPanelPlayBackward}></Button>
                     <Button icon={showAnswer ? <EyeInvisibleOutlined /> : <EyeOutlined />} onClick={(_) => setShowAnswer(!showAnswer)} className="btn" />
-                    <Button icon={<PlayCircleOutlined />} onClick={handlerPanelPlay} className="btn">
+                    <Button icon={<DashboardOutlined />} className="btn">
                         {playSpeed}
                     </Button>
-                    <Button icon={<ClearOutlined />} className="btn"></Button>
+                    <Button icon={<ClearOutlined />} className="btn" onClick={handlerPanelClearPlay}></Button>
+                    <Button icon={<FastForwardOutlined />} className="btn" onClick={handlerPanelPlayForward}></Button>
                 </section>
                 <Scrollbars ref={refScrollbar}>
-                    <article id="script">
+                    <article id="script" key={version}>
                         <React.Fragment>
                             {script.title && <h1>{script.title}</h1>}
                             {script.scenes &&
@@ -211,12 +279,13 @@ const Index = () => {
                                                                 // prettier-ignore
                                                                 <Writable 
                                                                     key={sentence.id}
-                                                                    id={sentence.id} 
-                                                                    ref={(el) => { el && (refSentenceMap.current.set(sentence.id, el)) }} 
+                                                                    id={sentence.id}
+                                                                    ref={getRefCallback(sentence.id)}
                                                                     sentence={sentence} 
                                                                     showAnswer={showAnswer} 
-                                                                    active={sentence.id === refSentenceCurId.current? true: false}
-                                                                    onComplete={handlerOnComplete} />,
+                                                                    active={sentence.id === refSentenceCurId.current}
+                                                                    onComplete={handlerOnComplete} 
+                                                                    />,
                                                             )}
                                                         </p>
                                                     </React.Fragment>
