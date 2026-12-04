@@ -62,19 +62,11 @@
                     color: #000;
                     font-size: 18px;
                     line-height: 32px;
-                    &:first-of-type {
-                        border-top: 0;
-                    }
-                    .role {
-                        font-style: normal;
-                        font-weight: 500;
-                        color: #000;
-                    }
                     .ant-input {
                         font-size: 18px;
                         display: inline;
                         text-align: center;
-                        margin-right: 4px;
+                        margin-left: 6px;
                         min-width: 40px;
                         background: #ccc;
                         color: #000;
@@ -93,8 +85,16 @@
                             box-shadow: none;
                         }
                         &.filling {
-                            color: red
+                            color: red;
                         }
+                    }
+                    .mark {
+                        padding: 0 2px;
+                    }
+                    .role {
+                        font-style: normal;
+                        font-weight: 500;
+                        color: #000;
                     }
                     img {
                         display: block;

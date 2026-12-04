@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useImperativeHandle } from "react";
+import React, { useRef, useEffect, useImperativeHandle } from "react";
 import { Input, Space, Select, Button } from "antd";
 import { ScriptParagraphWithSentences, ScriptSentence, ScriptRole, ScriptScene } from "../../types/Data";
 import { AimOutlined, EnterOutlined } from "@ant-design/icons";

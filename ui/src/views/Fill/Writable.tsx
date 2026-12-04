@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useImperativeHandle } from "react";
 import { Input } from "antd";
-import "./Index.scss";
 import type { InputRef } from "antd";
+import "./Index.scss";
 
 const tokenize = (text: string) => {
     return (
@@ -99,17 +99,17 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
                                 onBlur={(e) => handlerOnType(e.target.value, k)}
                                 onChange={(e) => handlerOnType(e.target.value, k)} 
                                 onClick={(_) => handlerOnClick(k)}
-                                style={{ width: `${piece.length + 2}ch`}}
-                            />
+                                style={{ width: `${piece.length + 2}ch`}} />
                             <Input 
                                 value={piece}
                                 className={showOrigin === true ? "visible": "invisible"}
                                 disabled={true}
-                                style={{ width: `${piece.length + 2}ch` }}
-                            />
+                                style={{ width: `${piece.length + 2}ch` }} />
                         </React.Fragment>
                     ) : (
-                        <React.Fragment key={k}>{`${piece} `}</React.Fragment>
+                        ".,!?".includes(piece)? 
+                        <span key={k} className="mark">{piece}</span>: 
+                        <React.Fragment key={k}>{` ${piece}`}</React.Fragment>
                     );
                 })}
         </>

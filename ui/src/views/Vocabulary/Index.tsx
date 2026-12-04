@@ -1,6 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
+import { Input, Button, Select, Upload, Drawer, Modal, Popconfirm, Divider, Pagination } from "antd";
+import { fnParseVocab } from "../../utils/script";
+import { fnBase64ToBlob } from "../../utils/util";
+import { Domain } from "../../settings.js";
+import { md5 } from "js-md5";
+import { RootState } from "../../stores";
+import Audio, { AudioRef } from "../Public/Audio";
+import { useSelector, useDispatch } from "react-redux";
+import { Scrollbars } from "react-custom-scrollbars-2";
 import { Vocabulary } from "../../types/Data";
-import { Input, Button, Select, Upload, Drawer, Modal, Popconfirm, Divider } from "antd";
+import "./Index.scss";
 // prettier-ignore
 import { 
     PlusSquareOutlined, 
@@ -13,13 +22,9 @@ import {
     LinkOutlined, 
     FileImageOutlined,
     SoundTwoTone,
-    FileTextOutlined 
+    FileTextOutlined,
+    ImportOutlined
 } from "@ant-design/icons";
-import { fnParseVocab } from "../../utils/script";
-import { fnBase64ToBlob } from "../../utils/util";
-import { Domain } from "../../settings.js";
-import { md5 } from "js-md5";
-import { RootState } from "../../stores";
 // prettier-ignore
 import { 
     vocabCreate, 
@@ -35,12 +40,6 @@ import {
     scriptVocabRemove,
     vocabFileExportSpeech
 } from "../../api/requestAuth";
-import {} from "../../api/requestAuth";
-import Audio, { AudioRef } from "../Public/Audio";
-import { useSelector, useDispatch } from "react-redux";
-import { Pagination } from "antd";
-import { Scrollbars } from "react-custom-scrollbars-2";
-import "./Index.scss";
 
 interface Props {
     open: boolean;
@@ -326,6 +325,13 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
     const handlerVocabInactivate = () => {
         setVocab(defaultVocab);
     };
+    const handlerVocabSetExplanation = () => {
+        const explanation = `【含义】：
+【英义】：
+【词性】：
+【例句】：`;
+        setVocab({ ...vocab, explanation });
+    };
     const handlerVocabExportAudio = async () => {
         try {
             const handle = await await (window as any).showSaveFilePicker({
@@ -441,6 +447,7 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
                 <div className="submit">
                     <Button icon={<ReloadOutlined />} onClick={handlerVocabUpdate} />
                     <Button icon={<ClearOutlined />} onClick={handlerVocabInactivate} />
+                    <Button icon={<ImportOutlined />} onClick={handlerVocabSetExplanation} />
                     <Button icon={<MinusOutlined />} onClick={handlerVocabRemove} />
                     <Button icon={<PlusSquareOutlined />} onClick={handlerVocabCreate} />
                 </div>

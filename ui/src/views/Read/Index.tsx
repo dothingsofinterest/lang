@@ -383,22 +383,15 @@ const Index = () => {
                                                     <React.Fragment key={paragraph.id}>
                                                         <p key={paragraph.id}>
                                                             {paragraph.role && <i className="role">{paragraph.role}: </i>}
-                                                            {paragraph.sentences.map((sentence: any) => {
+                                                            {paragraph.sentences.map((sentence: any) =>
                                                                 // prettier-ignore
-                                                                return /^\d{4}-\d{2}-\d{2}\/([^\/]+)\.(png|jpeg)$/i.test(sentence.text) ? 
-                                                                (
-                                                                    <img src={`${Domain}/database/image/${sentence.text}`} alt="img" />
-                                                                )
-                                                                :
-                                                                (
-                                                                    <span
-                                                                        ref={(el) => { el && (refSentenceMap.current.set(sentence.id, el)) }} 
-                                                                        className={`point${curSentence && curSentence.id === sentence.id ? " matching" : ""}`} 
-                                                                        key={sentence.id}>
-                                                                            {<Vocab text={sentence.text} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}&nbsp;
-                                                                    </span>
-                                                                );
-                                                            })}
+                                                                <span 
+                                                                    key={sentence.id}
+                                                                    ref={(el) => { el && (refSentenceMap.current.set(sentence.id, el)) }} 
+                                                                    className={`point${curSentence && curSentence.id === sentence.id ? " matching" : ""}`}>
+                                                                        {<Vocab text={sentence.text} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}&nbsp;
+                                                                </span>,
+                                                            )}
                                                         </p>
                                                     </React.Fragment>
                                                 );

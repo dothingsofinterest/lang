@@ -28,6 +28,7 @@ const Index = () => {
     const refScrollbar = useRef<Scrollbars>(null);
     const refSentenceList = useRef<any[]>([]);
     const refSentenceMap = useRef(new Map<number, any>());
+    const refVideo = useRef<HTMLVideoElement>(null);
     const handlerOnComplete = (sentenceId: number) => {
         const index = refSentenceList.current.findIndex(({ id }) => id === sentenceId);
         const nextSentence = refSentenceList.current[index + 1];
@@ -35,6 +36,9 @@ const Index = () => {
             const nextDom = refSentenceMap.current.get(nextSentence.id);
             if (nextDom) {
                 nextDom.focusOnFirst();
+            }
+            if (refVideo.current) {
+                refVideo.current.currentTime = nextSentence.startTime / 1000;
             }
         }
     };
@@ -52,7 +56,11 @@ const Index = () => {
     }, []);
     return (
         <Layout id="fill-index" className="main-inner">
-            <div className="main-inner-item-aside"></div>
+            <div className="main-inner-item-aside">
+                <video style={{ width: "100%", maxHeight: "100%", margin: "0px auto" }} id="video" ref={refVideo}>
+                    <source src={`${Domain}/database/${id}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
+                </video>
+            </div>
             <div className="main-inner-item-main" style={{ position: "relative", padding: "32px 0 0" }}>
                 <section id="panel">
                     <Button icon={<FastBackwardOutlined />} className="btn"></Button>
@@ -76,19 +84,16 @@ const Index = () => {
                                                             {paragraph.role && <i className="role">{paragraph.role}: </i>}
                                                             {paragraph.sentences.map((sentence: any) =>
                                                                 // prettier-ignore
-                                                                /^\d{4}-\d{2}-\d{2}\/([^\/]+)\.(png|jpeg)$/i.test(sentence.text) ?  
-                                                                    <img src={`${Domain}/database/image/${sentence.text}`} alt="img" />
-                                                                    :
-                                                                    sentence.piece ? 
-                                                                        <Writable 
-                                                                            key={sentence.id}
-                                                                            id={sentence.id} 
-                                                                            ref={(el) => { el && (refSentenceMap.current.set(sentence.id, el)) }} 
-                                                                            sentence={sentence} 
-                                                                            showOrigin={showOrigin} 
-                                                                            onComplete={handlerOnComplete} />
-                                                                    : 
-                                                                    <ReadOnly key={sentence.id} sentence={sentence} />,
+                                                                sentence.piece ? 
+                                                                <Writable 
+                                                                    key={sentence.id}
+                                                                    id={sentence.id} 
+                                                                    ref={(el) => { el && (refSentenceMap.current.set(sentence.id, el)) }} 
+                                                                    sentence={sentence} 
+                                                                    showOrigin={showOrigin} 
+                                                                    onComplete={handlerOnComplete} />
+                                                                : 
+                                                                <ReadOnly key={sentence.id} sentence={sentence} />,
                                                             )}
                                                         </p>
                                                     </React.Fragment>
