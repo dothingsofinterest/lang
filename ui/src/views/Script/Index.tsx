@@ -6,6 +6,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { ScriptParagraphWithSentences, ScriptSentence, ScriptScene, ScriptRole } from "../../types/Data";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import Paragraphs, { ParagraphsRef } from "./Paragraphs";
+import { useParams } from "react-router-dom";
 import WaveSurfer from "wavesurfer.js";
 import PanelLines from "./PanelLines";
 import PanelRoles from "./PanelRoles";
@@ -57,8 +58,8 @@ const AssetsPrefix = `${Domain}/database`;
 const UploadPrefix = `${Domain}/upload/temp`;
 
 const Index = () => {
+    const { id: scriptId } = useParams();
     const dispatch = useDispatch();
-    const scriptId = useSelector((state: RootState) => state.script.scriptId);
     const loading = useSelector((state: RootState) => state.status.loadingVideoScriptIndexWaver);
     const videoCurrentTime = useSelector((state: RootState) => state.status.scriptVideoCurrentTime);
     const waveformZoom = useSelector((state: RootState) => state.status.videoScriptWaveformZoom);

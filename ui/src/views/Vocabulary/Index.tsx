@@ -4,11 +4,10 @@ import { fnParseVocab } from "../../utils/script";
 import { fnBase64ToBlob } from "../../utils/util";
 import { Domain } from "../../settings.js";
 import { md5 } from "js-md5";
-import { RootState } from "../../stores";
 import Audio, { AudioRef } from "../Public/Audio";
-import { useSelector, useDispatch } from "react-redux";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import { Vocabulary } from "../../types/Data";
+import { useParams } from "react-router-dom";
 import "./Index.scss";
 // prettier-ignore
 import { 
@@ -90,8 +89,7 @@ const defaultListQuery = {
 };
 
 const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
-    const dispatch = useDispatch();
-    const scriptId = useSelector((state: RootState) => state.script.scriptId);
+    const { id: scriptId } = useParams();
     const [list, setList] = useState<Vocabulary[]>([]);
     const [listQuery, setListQuery] = useState<ListQuery>(defaultListQuery);
     const [dataTotal, setDataTotal] = useState<number>(0);
@@ -312,7 +310,7 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
         if (vocab) {
             const timestamp = Date.now();
             refAudio.current?.play(`${AssetsPrefix}/speech/${vocab.speech}?${timestamp}`, 1);
-            setUploadImageTempURL(`${AssetsPrefix}/image/${vocab.image}?${timestamp}`);
+            setUploadImageTempURL(vocab.image ? `${AssetsPrefix}/image/${vocab.image}?${timestamp}` : ``);
             setVocab({
                 ...defaultVocab,
                 id: vocab.id,

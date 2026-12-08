@@ -62,7 +62,7 @@ const Login = () => {
     useEffect(() => {
         const cookie = Cookies.get(`ACCESS_TOKEN`);
         if (cookie) {
-            navigate("/home/1");
+            navigate("/read/1");
         }
         loadCaptcha();
     }, []);

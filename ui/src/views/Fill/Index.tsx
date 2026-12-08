@@ -1,6 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Layout, Button } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
+import ReadOnly from "./ReadOnly";
+import Writable from "./Writable";
+import { scriptRead, scriptSentenceList } from "../../api/requestAuth";
+import { Domain } from "../../settings.js";
+import { useParams } from "react-router-dom";
+import "./Index.scss";
 // prettier-ignore
 import { 
     FastBackwardOutlined,
@@ -9,17 +15,6 @@ import {
     ClearOutlined,
     EyeOutlined
 } from "@ant-design/icons";
-import ReadOnly from "./ReadOnly";
-import Writable from "./Writable";
-import "./Writable";
-import "./Index.scss";
-// prettier-ignore
-import { 
-    scriptRead, 
-    scriptSentenceList, 
-} from "../../api/requestAuth";
-import { Domain } from "../../settings.js";
-import { useParams } from "react-router-dom";
 
 const Index = () => {
     const { id } = useParams();
@@ -38,7 +33,7 @@ const Index = () => {
                 nextDom.focusOnFirst();
             }
             if (refVideo.current) {
-                refVideo.current.currentTime = nextSentence.startTime / 1000;
+                refVideo.current.currentTime = (nextSentence.startTime + 500) / 1000 ;
             }
         }
     };

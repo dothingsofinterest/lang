@@ -10,6 +10,16 @@ import { setList, setListParams } from "../../stores/reducers/catalog";
 import { updateCatalogFolding } from "../../stores/reducers/status";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import "./Catalog.scss";
+// prettier-ignore
+import { 
+    updateReadCurSentence, 
+    updateVocabMeaningCur, 
+    updateVocabMeaningCurIndex, 
+    updateVocabListenCur, 
+    updateVocabListenCurIndex,
+    updateExampleCur, 
+    updateExampleCurIndex
+} from "../../stores/reducers/status";
 
 interface CatalogListParams {
     page: number;
@@ -70,6 +80,15 @@ const Catalog = () => {
     const handlerMenuFold = () => {
         dispatch(updateCatalogFolding(!catalogFolding));
     };
+    const handlerClearStatus = () => {
+        dispatch(updateReadCurSentence(null));
+        dispatch(updateVocabMeaningCur(null));
+        dispatch(updateVocabMeaningCurIndex(0));
+        dispatch(updateVocabListenCur(null));
+        dispatch(updateVocabListenCurIndex(0));
+        dispatch(updateExampleCur(null));
+        dispatch(updateExampleCurIndex(0));
+    };
     const apiGetCatalog = async (catalogListParams: CatalogListParams) => {
         const res = await scriptList({
             page: catalogListParams.page,
@@ -111,9 +130,10 @@ const Catalog = () => {
                 {catalogList.map((item, key) =>
                     // prettier-ignore
                     <Link 
-                        ref={(el) => { el && (refCatalogMap.current.set(item.id, el)) }} 
-                        to={`/home/${item.id}`} 
                         key={key} 
+                        to={`/read/${item.id}`} 
+                        onClick={handlerClearStatus}
+                        ref={(el) => { el && (refCatalogMap.current.set(item.id, el)) }} 
                         className={item.id === Number(id) ? `item active` : `item`}>
                             {catalogFolding ? `` : `[${item.studyCount}] ${item.name}`}
                     </Link>,

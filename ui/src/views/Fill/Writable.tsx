@@ -107,7 +107,7 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
                                 style={{ width: `${piece.length + 2}ch` }} />
                         </React.Fragment>
                     ) : (
-                        ".,!?".includes(piece)? 
+                        /(\.|\,|\!|\?|\')/.test(piece)? 
                         <span key={k} className="mark">{piece}</span>: 
                         <React.Fragment key={k}>{` ${piece}`}</React.Fragment>
                     );

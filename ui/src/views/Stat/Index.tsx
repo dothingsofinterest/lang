@@ -1,23 +1,11 @@
-import { useEffect } from "react";
 import { Layout, Button } from "antd";
 import { DownloadOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { useSelector, useDispatch } from "react-redux";
-import { scriptList, scriptUpdate, scriptRead, scriptExportAudio, scriptSentenceList } from "../../api/requestAuth";
+import { scriptList, scriptUpdate, scriptExportAudio } from "../../api/requestAuth";
 import { setList } from "../../stores/reducers/catalog";
 import { useParams } from "react-router-dom";
 import { RootState } from "../../stores";
-import { updateScriptId, updateScript, updateScriptSentenceList } from "../../stores/reducers/script";
 import "./Index.scss";
-// prettier-ignore
-import { 
-    updateReadCurSentence, 
-    updateVocabMeaningCur, 
-    updateVocabMeaningCurIndex, 
-    updateVocabListenCur, 
-    updateVocabListenCurIndex,
-    updateExampleCur, 
-    updateExampleCurIndex, 
-} from "../../stores/reducers/status";
 
 interface CatalogListParams {
     page: number;
@@ -73,28 +61,8 @@ const Index = () => {
             dispatch(setList(res.data.list));
         }
     };
-    useEffect(() => {
-        dispatch(updateScriptId(Number(id)));
-        dispatch(updateReadCurSentence(null));
-        dispatch(updateVocabMeaningCur(null));
-        dispatch(updateVocabMeaningCurIndex(0));
-        dispatch(updateVocabListenCur(null));
-        dispatch(updateVocabListenCurIndex(0));
-        dispatch(updateExampleCur(null));
-        dispatch(updateExampleCurIndex(0));
-        scriptRead({ scriptId: id }).then((res) => {
-            if (res.code === 1) {
-                dispatch(updateScript(res.data));
-            }
-        });
-        scriptSentenceList({ scriptId: id }).then((res) => {
-            if (res.code === 1) {
-                dispatch(updateScriptSentenceList(res.data));
-            }
-        });
-    }, [id]);
     return (
-        <Layout className="main-inner" id="home-index">
+        <Layout className="main-inner" id="stat-index">
             <div className="main-inner-item-aside"></div>
             <div className="main-inner-item-main">
                 <div className="panel">

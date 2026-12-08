@@ -10,14 +10,14 @@ import PanelSentence from "../ScriptSentence/Index";
 import "./Nav.scss";
 // prettier-ignore
 import { 
-    HomeOutlined, 
     CustomerServiceFilled, 
     EditOutlined, 
     ReadFilled, 
     FileWordFilled, 
+    FundOutlined,
     GoogleOutlined, 
     HighlightOutlined, 
-    UnorderedListOutlined 
+    UnorderedListOutlined ,
 } from "@ant-design/icons";
 
 interface RouteItem {
@@ -26,11 +26,11 @@ interface RouteItem {
 }
 
 const navs: RouteItem[] = [
-    { url: "/home", icon: <HomeOutlined /> },
     { url: "/read", icon: <ReadFilled /> },
     { url: "/listen", icon: <CustomerServiceFilled /> },
     { url: "/fill", icon: <HighlightOutlined /> },
     { url: "/script", icon: <EditOutlined /> },
+    { url: "/stat", icon: <FundOutlined /> },
 ];
 
 const Nav = () => {

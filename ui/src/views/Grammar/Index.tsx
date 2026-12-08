@@ -1,7 +1,6 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Input, Button, Drawer } from "antd";
 import { PlusSquareOutlined, ReloadOutlined, MinusOutlined, ClearOutlined } from "@ant-design/icons";
-import { RootState } from "../../stores";
 // prettier-ignore
 import { 
     grammarCreate, 
@@ -9,7 +8,6 @@ import {
     grammarRemove, 
     grammarList
 } from "../../api/requestAuth";
-import { useSelector, useDispatch } from "react-redux";
 import { Pagination } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import { Grammar } from "../../types/Data";
@@ -40,8 +38,6 @@ const defaultListQuery = {
 };
 
 const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
-    const dispatch = useDispatch();
-    const scriptId = useSelector((state: RootState) => state.script.scriptId);
     const [list, setList] = useState<Grammar[]>([]);
     const [listQuery, setListQuery] = useState<ListQuery>(defaultListQuery);
     const [dataTotal, setDataTotal] = useState<number>(0);

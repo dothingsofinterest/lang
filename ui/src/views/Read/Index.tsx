@@ -3,13 +3,18 @@ import { Layout, Button, Modal } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import { RootState } from "../../stores";
 import { useSelector, useDispatch } from "react-redux";
-import { updateReadCurSentence, updateReadVideoCurrentTime, updateReadScrollPos } from "../../stores/reducers/status";
 import { Domain } from "../../settings.js";
 import { strip } from "../../utils/number";
 import Audio, { AudioRef } from "../Public/Audio";
 import Vocab from "./Vocab";
 import { useParams, useSearchParams } from "react-router-dom";
 import "./Index.scss";
+// prettier-ignore
+import { 
+    updateReadCurSentence, 
+    updateReadVideoCurrentTime, 
+    updateReadScrollPos
+} from "../../stores/reducers/status";
 // prettier-ignore
 import { 
     RedoOutlined, 
@@ -317,6 +322,17 @@ const Index = () => {
                 handlerPanelPlaySpeedDown();
             }
         };
+        window.addEventListener("keydown", keyboardEvenHandler);
+        return () => {
+            window.removeEventListener("keydown", keyboardEvenHandler);
+            if (videoElem) {
+                videoElem.pause();
+                videoElem.removeAttribute("src");
+                videoElem.load();
+            }
+        };
+    }, []);
+    useEffect(() => {
         scriptRead({ scriptId: id }).then((res) => {
             if (res.code === 1) {
                 setScript(res.data);
@@ -337,16 +353,7 @@ const Index = () => {
                 setVocabList(res.data);
             }
         });
-        window.addEventListener("keydown", keyboardEvenHandler);
-        return () => {
-            window.removeEventListener("keydown", keyboardEvenHandler);
-            if (videoElem) {
-                videoElem.pause();
-                videoElem.removeAttribute("src");
-                videoElem.load();
-            }
-        };
-    }, []);
+    }, [id]);
     useEffect(() => {
         refState.current = { sentenceList, vocabList, curSentence, playSpeed };
         fnScroll(curSentence);
@@ -354,7 +361,7 @@ const Index = () => {
     return (
         <Layout id="read-index" className="main-inner">
             <div className="main-inner-item-aside">
-                <video style={{ width: "100%", maxHeight: "100%", margin: "0px auto" }} id="video" onPlay={handlerVideoPlay} onPause={handlerVideoPause} onEnded={handlerVideoEnded} onTimeUpdate={handlerVideoTimeUpdate} ref={refVideo}>
+                <video key={id} style={{ width: "100%", maxHeight: "100%", margin: "0px auto" }} id="video" onPlay={handlerVideoPlay} onPause={handlerVideoPause} onEnded={handlerVideoEnded} onTimeUpdate={handlerVideoTimeUpdate} ref={refVideo}>
                     <source src={`${Domain}/database/${id}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
                 </video>
             </div>
