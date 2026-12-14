@@ -23,7 +23,9 @@ import {
     FastForwardOutlined, 
     ClearOutlined, 
     HighlightOutlined,
-    DashboardOutlined
+    DashboardOutlined,
+    BugOutlined,
+    BugFilled
 } from "@ant-design/icons";
 // prettier-ignore
 import { 
@@ -87,6 +89,7 @@ const Index = () => {
     const [playSpeed, setPlaySpeed] = useState<number>(1);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editSentence, setEditSentence] = useState<any>(defaultEditSentence);
+    const [conPlayback, setConPlayback] = useState(false);
     const refScrollbar = useRef<Scrollbars>(null);
     const refVideo = useRef<HTMLVideoElement>(null);
     const refSentenceMap = useRef(new Map<number, HTMLElement>());
@@ -192,6 +195,9 @@ const Index = () => {
         });
         setIsModalOpen(true);
     };
+    const onClickConPlayback = () => {
+        setConPlayback(!conPlayback);
+    };
     const handlerVideoEnded = () => {};
     const handlerVideoPlay = async (e: any) => {};
     const handlerVideoPause = async (e: any) => {};
@@ -199,7 +205,16 @@ const Index = () => {
         const curSentence = refState.current.curSentence;
         if (curSentence) {
             if (e.target.currentTime >= curSentence.endTime / 1000) {
-                refVideo.current?.pause();
+                if (conPlayback) {
+                    const sentenceList = refState.current.sentenceList;
+                    const curSentenceIndex = sentenceList.findIndex(({ id }) => id === curSentence.id);
+                    const nextSentence = sentenceList[curSentenceIndex + 1];
+                    if (nextSentence) {
+                        dispatch(updateReadCurSentence(nextSentence));
+                    }
+                } else {
+                    refVideo.current?.pause();
+                }
             }
         }
     };
@@ -235,10 +250,7 @@ const Index = () => {
     const handlerSentenceClearPiece = () => {
         const confirmed = window.confirm("Do you confirm to do this?");
         if (confirmed) {
-            setEditSentence({
-                ...editSentence,
-                piece: [],
-            });
+            setEditSentence({ ...editSentence, piece: [] });
         }
     };
     const handlerSentenceClose = () => {
@@ -375,6 +387,7 @@ const Index = () => {
                     <Button icon={<FastForwardOutlined />} onClick={handlerPanelPlayForward} className="btn-brass-dial"></Button>
                     <Button icon={<ClearOutlined />} onClick={handlerPanelPlayClear} className="btn-brass-dial"></Button>
                     <Button icon={<HighlightOutlined />} onClick={handlerPanelSentenceOpen} className="btn-brass-dial"></Button>
+                    <Button icon={conPlayback ? <BugFilled /> : <BugOutlined />} onClick={onClickConPlayback} className="btn-brass-dial"></Button>
                 </section>
                 <Scrollbars ref={refScrollbar}>
                     <article onClick={handleClickArticle} id="script" onFocus={() => alert(1)} onBlur={() => alert(2)}>

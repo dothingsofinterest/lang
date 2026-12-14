@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Input, Drawer } from "antd";
+import { Button, Input, Drawer, Pagination } from "antd";
 import { scriptSentenceSearch } from "../../api/requestAuth";
-import { Pagination } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
+import { CopyOutlined } from "@ant-design/icons";
 import "./Index.scss";
 
 interface Props {
@@ -40,6 +40,9 @@ const Index: React.FC<Props> = ({ open, onClose }) => {
             onClose();
         }
     };
+    const onClickCopy = (content: string) => {
+        navigator.clipboard.writeText(`${content}`);
+    };
     const apiGetList = async (listQuery: ListQuery) => {
         const res = await scriptSentenceSearch(listQuery);
         if (res.code === 1) {
@@ -59,14 +62,15 @@ const Index: React.FC<Props> = ({ open, onClose }) => {
         <Drawer id="script-sentence-index" title="Sentence" width={800} size="large" onClose={handlerOnClose} open={open}>
             <div className="table">
                 <div className="search">
-                    <Input value={keyword} onChange={(e) => handlerSearch(e.target.value)} allowClear />
+                    <Input value={keyword} onChange={(e) => handlerSearch(e.target.value)} allowClear placeholder="Search Sentence" />
                 </div>
-                <Scrollbars style={{ height: "510px" }}>
+                <Scrollbars style={{ height: "530px" }}>
                     <div className="list">
                         {list.length > 0 &&
                             list.map((value) => {
                                 return (
                                     <div key={value.id} className="item">
+                                        <Button icon={<CopyOutlined />} onClick={() => onClickCopy(value.text)} />
                                         <span className="text">
                                             {value.text.includes(`${listQuery.keyword}`)
                                                 ? value.text
