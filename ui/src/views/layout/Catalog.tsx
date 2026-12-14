@@ -7,11 +7,11 @@ import { useSelector, useDispatch } from "react-redux";
 import { scriptList, scriptCreate, scriptRemove } from "../../api/requestAuth";
 import { useParams } from "react-router-dom";
 import { setList, setListParams } from "../../stores/reducers/catalog";
-import { updateCatalogFolding } from "../../stores/reducers/status";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import "./Catalog.scss";
 // prettier-ignore
 import { 
+    updateCatalogFolding,
     updateReadCurSentence, 
     updateVocabMeaningCur, 
     updateVocabMeaningCurIndex, 
@@ -109,8 +109,8 @@ const Catalog = () => {
             const dom = refCatalogMap.current.get(item.id);
             if (dom) {
                 const scrollTop = refScrollbar.current?.getScrollTop() || 0;
-                const scrollTopPointValue = scrollTop + dom.getBoundingClientRect().top - 200;
-                refScrollbar.current?.scrollTop(scrollTopPointValue);
+                const scrollTopValue = scrollTop + dom.getBoundingClientRect().top - 200;
+                refScrollbar.current?.scrollTop(scrollTopValue);
             }
         }
     }, [catalogList]);

@@ -212,7 +212,7 @@ const Index = () => {
     }, []);
     const handleClickArticle = (e: React.MouseEvent) => {
         const target = e.target as HTMLElement;
-        if (target.closest(".point")) {
+        if (target.closest(".sentence") || target.closest(".title")) {
             return;
         }
         refAudio.current?.pause();
@@ -279,9 +279,9 @@ const Index = () => {
             const dom = refSentenceMap.current.get(sentence.id);
             if (dom) {
                 const scrollTop = refScrollbar.current?.getScrollTop() || 0;
-                const scrollTopPointValue = scrollTop + dom.getBoundingClientRect().top - 200;
-                dispatch(updateReadScrollPos(scrollTopPointValue));
-                refScrollbar.current?.scrollTop(scrollTopPointValue);
+                const scrollTopSentenceValue = scrollTop + dom.getBoundingClientRect().top - 200;
+                dispatch(updateReadScrollPos(scrollTopSentenceValue));
+                refScrollbar.current?.scrollTop(scrollTopSentenceValue);
             }
         }
     };
@@ -379,7 +379,7 @@ const Index = () => {
                 <Scrollbars ref={refScrollbar}>
                     <article onClick={handleClickArticle} id="script" onFocus={() => alert(1)} onBlur={() => alert(2)}>
                         <React.Fragment>
-                            {script.title && <h1>{script.title}</h1>}
+                            {script.title && <h1 className="title">{<Vocab text={script.title} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}</h1>}
                             {script.scenes &&
                                 script.scenes.map((scene: any, index: any) => {
                                     return (
@@ -395,7 +395,7 @@ const Index = () => {
                                                                 <span 
                                                                     key={sentence.id}
                                                                     ref={(el) => { el && (refSentenceMap.current.set(sentence.id, el)) }} 
-                                                                    className={`point${curSentence && curSentence.id === sentence.id ? " matching" : ""}`}>
+                                                                    className={`sentence${curSentence && curSentence.id === sentence.id ? " matching" : ""}`}>
                                                                         {<Vocab text={sentence.text} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}&nbsp;
                                                                 </span>,
                                                             )}

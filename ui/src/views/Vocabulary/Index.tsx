@@ -327,7 +327,7 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
         const explanation = `【含义】：
 【英义】：
 【词性】：
-【例句】：`;
+【例句】：「」`;
         setVocab({ ...vocab, explanation });
     };
     const handlerVocabExportAudio = async () => {
@@ -470,8 +470,9 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
                                             {value.script_ids?.split(",").map((v, k) => {
                                                 return (
                                                     <Popconfirm
-                                                        placement="bottom"
+                                                        key={`${value.id}${k}`}
                                                         title={v}
+                                                        placement="bottom"
                                                         okText="Jump"
                                                         cancelText="Delete"
                                                         onCancel={() => {

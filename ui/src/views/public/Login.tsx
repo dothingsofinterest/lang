@@ -43,7 +43,7 @@ const Login = () => {
             const res = await OAuthLogin(data);
             if (res.code) {
                 dispatch(setToken(res));
-                navigate("/settings");
+                navigate("/read/1");
             } else {
                 alert(`${res.message}`);
             }

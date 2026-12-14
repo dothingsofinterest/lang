@@ -69,6 +69,11 @@
                 line-height: 32px;
                 padding: 26px 20px 0;
                 background: #ccc;
+                .vocab-item {
+                    color: #9b0900;
+                    cursor: pointer;
+                    font-weight: 500;
+                }
             }
             .scene {
                 color: #000;
@@ -105,7 +110,7 @@
                         margin: 10px auto;
                     }
                 }
-                .point {
+                .sentence {
                     &.matching {
                         color: #0058e7;
                     }
