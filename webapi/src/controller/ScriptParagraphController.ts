@@ -77,7 +77,7 @@ export const insert = (req: Request, res: Response) => {
             });
         }
         const tx = db.transaction((value: { scriptId: number; prevId?: number; nextId?: number }) => {
-            let prevSceneId: number = 0;
+            let prevSceneId: number | null = null;
             let prevOrder: number | null = null;
             let nextOrder: number | null = null;
             if (value.prevId) {
@@ -111,16 +111,12 @@ export const insert = (req: Request, res: Response) => {
                 if (!row) throw new Error("nextId not found");
                 nextOrder = row.orderNum;
             }
-
             const newOrder = getOrderNum(prevOrder, nextOrder);
-
             // prettier-ignore
-            const result = db.prepare<[number, number, number]>(`
-                INSERT INTO script_paragraph (script_id, scene_id, order_num)
-                VALUES (?, ?, ?)
+            const result = db.prepare<[number, number | null, number]>(`
+                INSERT INTO script_paragraph (script_id, scene_id, order_num) VALUES (?, ?, ?)
             `).run(value.scriptId, prevSceneId, newOrder);
             const paragraphId = Number(result.lastInsertRowid);
-
             // prettier-ignore
             db.prepare<[number, number]>(`
                 INSERT INTO script_sentence (script_id, paragraph_id, order_num)

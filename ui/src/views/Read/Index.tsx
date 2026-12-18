@@ -384,10 +384,10 @@ const Index = () => {
                     <Button icon={<DashboardOutlined />} className="btn-brass-dial">
                         {playSpeed}
                     </Button>
+                    <Button icon={conPlayback ? <BugFilled /> : <BugOutlined />} onClick={onClickConPlayback} className="btn-brass-dial"></Button>
                     <Button icon={<FastForwardOutlined />} onClick={handlerPanelPlayForward} className="btn-brass-dial"></Button>
                     <Button icon={<ClearOutlined />} onClick={handlerPanelPlayClear} className="btn-brass-dial"></Button>
                     <Button icon={<HighlightOutlined />} onClick={handlerPanelSentenceOpen} className="btn-brass-dial"></Button>
-                    <Button icon={conPlayback ? <BugFilled /> : <BugOutlined />} onClick={onClickConPlayback} className="btn-brass-dial"></Button>
                 </section>
                 <Scrollbars ref={refScrollbar}>
                     <article onClick={handleClickArticle} id="script" onFocus={() => alert(1)} onBlur={() => alert(2)}>
