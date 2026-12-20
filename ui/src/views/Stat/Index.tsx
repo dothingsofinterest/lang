@@ -1,7 +1,7 @@
 import { Layout, Button } from "antd";
 import { DownloadOutlined, PlusCircleOutlined } from "@ant-design/icons";
 import { useSelector, useDispatch } from "react-redux";
-import { scriptList, scriptUpdate, scriptExportAudio } from "../../api/requestAuth";
+import { scriptList, scriptUpdate, scriptExportAudio, scriptExportSRT } from "../../api/requestAuth";
 import { setList } from "../../stores/reducers/catalog";
 import { useParams } from "react-router-dom";
 import { RootState } from "../../stores";
@@ -29,6 +29,21 @@ const Index = () => {
             const writable = await handle.createWritable();
             const resBlob = await scriptExportAudio({ scriptId: id });
             const blob = new Blob([resBlob], { type: "audio/mpeg" });
+            await writable.write(blob);
+            await writable.close();
+        } catch (error) {
+            console.error("save error: ", error);
+        }
+    };
+    const handlerExportSRT = async () => {
+        try {
+            const handle = await await (window as any).showSaveFilePicker({
+                suggestedName: `${catalogCur?.name}.srt`,
+                types: [{ description: `${catalogCur?.name}.srt`, accept: { "text/plain": [".srt"] } }],
+            });
+            const writable = await handle.createWritable();
+            const res = await scriptExportSRT({ scriptId: id });
+            const blob = new Blob([res], { type: "text/plain;charset=utf-8" });
             await writable.write(blob);
             await writable.close();
         } catch (error) {
@@ -71,6 +86,11 @@ const Index = () => {
                     </Button>
                     <Button icon={<PlusCircleOutlined />} onClick={handlerAddStudyCount} className="btn-brass-dial">
                         Add Study Count({catalogCur?.studyCount})
+                    </Button>
+                </div>
+                <div className="panel">
+                    <Button icon={<DownloadOutlined />} onClick={handlerExportSRT} className="btn-brass-dial">
+                        Download SRT
                     </Button>
                 </div>
             </div>

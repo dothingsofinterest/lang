@@ -6,6 +6,7 @@ import { LoggerSystem } from "../lib/Log";
 import Database from "better-sqlite3";
 import { getPagination } from "../utils/Page";
 import { scaleDownVideo, extractAudio, enhanceDialogueAndExtractMP3 } from "../utils/FFmpeg";
+import { srtCreate } from "../utils/Script";
 import { waveformCreate as waveformCreateService } from "../service/BBCAudioWaveform";
 import { Script, ScriptScene, ScriptRole, ScriptParagraph, ScriptSentence } from "../types/Script";
 
@@ -276,6 +277,7 @@ export const read = (req: Request, res: Response) => {
             WHERE paragraph_id IN (${paragraphIds.map(() => "?").join(",")})
             ORDER BY order_num ASC
         `).all(...paragraphIds);
+
         // prettier-ignore
         const sentenceMap = new Map<number, ScriptSentence[]>();
         sentences.forEach((s: ScriptSentence) => {
@@ -284,16 +286,16 @@ export const read = (req: Request, res: Response) => {
             }
             sentenceMap.get(s.paragraphId)!.push(s);
         });
+
         // prettier-ignore
         const dataMap = new Map<number, {
-                name: string;
-                paragraphs: { 
-                    id: number; 
-                    role: string; 
-                    sentences: ScriptSentence[] 
-                }[];
-            }
-            >();
+            name: string;
+            paragraphs: { 
+                id: number; 
+                role: string; 
+                sentences: ScriptSentence[] 
+            }[];
+        }>();
         paragraphs.forEach((p: ScriptParagraph) => {
             const sceneId = p.sceneId ? p.sceneId : 0;
             if (!dataMap.has(sceneId)) {
@@ -341,7 +343,6 @@ export const exportAudio = async (req: Request, res: Response) => {
         const scriptFolder = path.join(`${dataPath}`, `${value.scriptId}`);
         if (fs.existsSync(scriptFolder)) {
             const audioFile = path.join(scriptFolder, "audio.mp3");
-            console.log(audioFile);
             const stat = fs.statSync(audioFile);
             res.setHeader("Content-Length", stat.size);
             res.setHeader("Content-Type", "audio/mpeg");
@@ -354,6 +355,47 @@ export const exportAudio = async (req: Request, res: Response) => {
                 });
             });
         }
+    } catch (error: any) {
+        LoggerSystem.error(error.message);
+        return res.status(200).json({
+            code: 0,
+            message: `Failed.`,
+        });
+    }
+};
+
+export const exportSRT = async (req: Request, res: Response) => {
+    try {
+        const schema = Joi.object({
+            scriptId: Joi.number().required(),
+        });
+        const { error, value } = schema.validate(req.query);
+        if (error) {
+            return res.status(200).json({
+                code: 0,
+                message: error.message,
+            });
+        }
+        const script = db.prepare<[number], Script>("SELECT id, name FROM `script` WHERE id = ?").get(value.scriptId);
+        if (!script) {
+            return res.status(200).json({
+                code: 0,
+                message: `Does not exist`,
+            });
+        }
+        // prettier-ignore
+        const sentences = db.prepare<[number], ScriptSentence>(`
+            SELECT id, script_id AS scriptId, start_time AS startTime, end_time AS endTime, text
+            FROM script_sentence
+            WHERE script_id = ?
+            ORDER BY start_time ASC
+        `).all(value.scriptId);
+
+        const srtContent = srtCreate(sentences);
+
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("Content-Disposition", `attachment; filename="${script.name}.srt"`);
+        res.send("\uFEFF" + srtContent);
     } catch (error: any) {
         LoggerSystem.error(error.message);
         return res.status(200).json({

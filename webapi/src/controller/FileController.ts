@@ -5,6 +5,8 @@ import { LoggerSystem } from "../lib/Log";
 
 const dataPath = process.env.DATA_PATH;
 const uploadPath = process.env.UPLOAD_PATH;
+const uploadTempFolder = "temp";
+const uploadImagesFolder = "images";
 
 export const uploadImage = (req: Request, res: Response) => {
     try {
@@ -16,11 +18,11 @@ export const uploadImage = (req: Request, res: Response) => {
         }
         let fileImage = ``;
         if (req.file.originalname) {
-            const tempFolder = path.join(`${uploadPath}`, `temp`);
+            const tempFolder = path.join(`${uploadPath}`, `${uploadTempFolder}`);
             const fileOrigin = path.join(tempFolder, req.file.originalname);
             if (fs.existsSync(fileOrigin)) {
                 const todayFolder = new Date().toISOString().slice(0, 10);
-                const imageFolder = path.join(`${dataPath}`, `image`);
+                const imageFolder = path.join(`${dataPath}`, `${uploadImagesFolder}`);
                 const imageDateFolder = path.join(imageFolder, todayFolder);
                 if (!fs.existsSync(imageDateFolder)) {
                     fs.mkdirSync(imageDateFolder, { recursive: true });

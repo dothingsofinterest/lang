@@ -7,7 +7,8 @@ import {
     remove as scriptRemove, 
     list as scriptList, 
     read as scriptRead,
-    exportAudio as scriptExportAudio
+    exportAudio as scriptExportAudio,
+    exportSRT as scriptExportSRT
 } from "../controller/ScriptController";
 // prettier-ignore
 import { 
@@ -69,6 +70,7 @@ router.post("/script/remove", scriptRemove);
 router.post("/script/list", scriptList);
 router.post("/script/read", scriptRead);
 router.post("/script/exportAudio", scriptExportAudio);
+router.post("/script/exportSRT", scriptExportSRT);
 // Script
 
 // Script Paragraph

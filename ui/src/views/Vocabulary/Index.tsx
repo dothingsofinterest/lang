@@ -310,7 +310,7 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
         if (vocab) {
             const timestamp = Date.now();
             refAudio.current?.play(`${AssetsPrefix}/speech/${vocab.speech}?${timestamp}`, 1);
-            setUploadImageTempURL(vocab.image ? `${AssetsPrefix}/image/${vocab.image}?${timestamp}` : ``);
+            setUploadImageTempURL(vocab.image ? `${AssetsPrefix}/images/${vocab.image}?${timestamp}` : ``);
             setVocab({
                 ...defaultVocab,
                 id: vocab.id,

@@ -35,10 +35,21 @@
 //     return timeString;
 // };
 
-// // 辅助函数：补零以确保数字有指定的长度
-// export const fnPadZero = (num: number, length: number = 2): string => {
-//     return num.toString().padStart(length, "0");
-// };
+export const fnIntToSRTTime = (totalMilliseconds: number): string => {
+    // 计算小时、分钟、秒数和毫秒
+    const hours = Math.floor(totalMilliseconds / 3600000);
+    const minutes = Math.floor((totalMilliseconds % 3600000) / 60000);
+    const seconds = Math.floor((totalMilliseconds % 60000) / 1000);
+    const milliseconds = totalMilliseconds % 1000;
+
+    // 格式化成 SRT 时间格式 (hh:mm:ss,SSS)
+    return `${fnPadZero(hours)}:${fnPadZero(minutes)}:${fnPadZero(seconds)},${fnPadZero(milliseconds, 3)}`;
+};
+
+// 补零以确保数字有指定的长度
+export const fnPadZero = (num: number, length: number = 2): string => {
+    return num.toString().padStart(length, "0");
+};
 
 // export const fnIsSRTTime = (value: string): boolean => {
 //     return value.match(/^(\d{2}):(\d{2}):(\d{2}),(\d{3})$/) ? true : false;
@@ -82,3 +93,11 @@
 //     });
 //     return subArr.join("\n");
 // };
+
+export const srtCreate = (sentences: any[]): string => {
+    let count = 1;
+    const subArr: string[] = [];
+    const sentencesArr = sentences.map((sentence) => `${count++}\n${fnIntToSRTTime(sentence.startTime)} --> ${fnIntToSRTTime(sentence.endTime)}\n${sentence.text}\n`);
+    subArr.push(...sentencesArr);
+    return subArr.join("\n");
+};

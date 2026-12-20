@@ -157,13 +157,13 @@ const Paragraphs = React.forwardRef<ParagraphsRef, ParagraphsProps>(({
     const handlerSentenceUpdateStartTime = (paragraphId: number, sentence: ScriptSentence, value: string) => {
         if (onSentenceUpdate !== undefined) {
             const precision = Number(strip(value).toFixed(3));
-            onSentenceUpdate(paragraphId, sentence.id, precision * 1000, sentence.endTime, sentence.text, sentence.piece);
+            onSentenceUpdate(paragraphId, sentence.id, Math.round(precision * 1000), sentence.endTime, sentence.text, sentence.piece);
         }
     };
     const handlerSentenceUpdateEndTime = (paragraphId: number, sentence: ScriptSentence, value: string) => {
         if (onSentenceUpdate !== undefined) {
             const precision = Number(strip(value).toFixed(3));
-            onSentenceUpdate(paragraphId, sentence.id, sentence.startTime, precision * 1000, sentence.text, sentence.piece);
+            onSentenceUpdate(paragraphId, sentence.id, sentence.startTime, Math.round(precision * 1000), sentence.text, sentence.piece);
         }
     };
     const handlerSentenceUpdateText = (paragraphId: number, sentence: ScriptSentence, value: string) => {

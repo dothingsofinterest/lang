@@ -8,10 +8,13 @@ import Database from "better-sqlite3";
 import { getPagination } from "../utils/Page";
 import { Vocabulary } from "../types/Vocabulary";
 
-const dataPath = process.env.DATA_PATH;
-const uploadPath = process.env.UPLOAD_PATH;
 const dbFile = path.join(`${process.env.DATA_PATH}`, `${process.env.DATA_DATABASE}`);
 const db = new Database(dbFile);
+
+const dataPath = process.env.DATA_PATH;
+const uploadImagesFolder = path.join(`${dataPath}`, `images`);
+const uploadSpeechFolder = path.join(`${dataPath}`, `speech`);
+const uploadTempFolder = path.join(`${process.env.UPLOAD_PATH}`, `temp`);
 
 export const create = (req: Request, res: Response) => {
     try {
@@ -123,7 +126,7 @@ export const remove = (req: Request, res: Response) => {
             });
         }
         if (item.speech) {
-            const speechPath = path.join(`${dataPath}`, "speech", item.speech);
+            const speechPath = path.join(`${uploadSpeechFolder}`, item.speech);
             if (fs.existsSync(speechPath)) {
                 const stat = fs.statSync(speechPath);
                 if (stat.isFile()) {
@@ -132,7 +135,7 @@ export const remove = (req: Request, res: Response) => {
             }
         }
         if (item.image) {
-            const imagePath = path.join(`${dataPath}`, "image", item.image);
+            const imagePath = path.join(`${uploadImagesFolder}`, item.image);
             if (fs.existsSync(imagePath)) {
                 const stat = fs.statSync(imagePath);
                 if (stat.isFile()) {
@@ -235,12 +238,11 @@ export const moveFile = (req: Request, res: Response) => {
         }
         let fileSpeech = ``;
         let fileImage = ``;
-        const tempFolder = path.join(`${uploadPath}`, `temp`);
         const todayFolder = new Date().toISOString().slice(0, 10);
         if (value.speech) {
-            const fileOrigin = path.join(tempFolder, value.speech);
+            const fileOrigin = path.join(uploadTempFolder, value.speech);
             if (fs.existsSync(fileOrigin)) {
-                const speechFolder = path.join(`${dataPath}`, `speech`);
+                const speechFolder = path.join(`${uploadSpeechFolder}`);
                 const speechDateFolder = path.join(speechFolder, todayFolder);
                 if (!fs.existsSync(speechDateFolder)) {
                     fs.mkdirSync(speechDateFolder, { recursive: true });
@@ -251,9 +253,9 @@ export const moveFile = (req: Request, res: Response) => {
             }
         }
         if (value.image) {
-            const fileOrigin = path.join(tempFolder, value.image);
+            const fileOrigin = path.join(uploadTempFolder, value.image);
             if (fs.existsSync(fileOrigin)) {
-                const imageFolder = path.join(`${dataPath}`, `image`);
+                const imageFolder = path.join(`${uploadImagesFolder}`);
                 const imageDateFolder = path.join(imageFolder, new Date().toISOString().slice(0, 10));
                 if (!fs.existsSync(imageDateFolder)) {
                     fs.mkdirSync(imageDateFolder, { recursive: true });
@@ -295,7 +297,7 @@ export const removeFile = (req: Request, res: Response) => {
             });
         }
         if (value.speech) {
-            const speechFile = path.join(`${dataPath}`, "speech", value.speech);
+            const speechFile = path.join(`${uploadSpeechFolder}`, value.speech);
             if (fs.existsSync(speechFile)) {
                 const stat = fs.statSync(speechFile);
                 if (stat.isFile()) {
@@ -304,7 +306,7 @@ export const removeFile = (req: Request, res: Response) => {
             }
         }
         if (value.image) {
-            const imageFile = path.join(`${dataPath}`, `image`, value.image);
+            const imageFile = path.join(`${uploadImagesFolder}`, value.image);
             if (fs.existsSync(imageFile)) {
                 const stat = fs.statSync(imageFile);
                 if (stat.isFile()) {
@@ -353,7 +355,7 @@ export const exportSpeech = async (req: Request, res: Response) => {
         const fileInput = path.join(`${dataPath}`, "speech_list.txt");
         const fileOutput = path.join(`${dataPath}`, "speech_all.mp3");
         listPathSorted.forEach((item: any) => {
-            const fullPath = path.join(`${dataPath}`, "speech", item);
+            const fullPath = path.join(`${uploadSpeechFolder}`, item);
             if (fs.existsSync(fullPath)) {
                 files.push(`file '${fullPath}'`);
             } else {

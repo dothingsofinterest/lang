@@ -100,6 +100,14 @@ export const scriptExportAudio = (params: object): Promise<Blob> => {
         params: params,
     });
 };
+export const scriptExportSRT = (params: object): Promise<Blob> => {
+    return requestInstance.request({
+        method: "post",
+        url: `/script/exportSRT`,
+        responseType: "blob",
+        params: params,
+    });
+};
 /// Script
 
 // Script Paragraph
