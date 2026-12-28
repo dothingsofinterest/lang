@@ -1,21 +1,19 @@
 import React from "react";
 import { Tooltip } from "antd";
 import { Vocabulary } from "../../types/Data";
-import { Domain } from "../../settings.js";
-import "./Vocab.scss";
 
-interface VocabProps {
+interface HighSentenceProps {
     text: string;
     vocabList: Vocabulary[];
     onClick?: (speech: string) => void;
 }
 
-const Vocab: React.FC<VocabProps> = ({ text, vocabList, onClick }) => {
+const HighSentence: React.FC<HighSentenceProps> = ({ text, vocabList, onClick }) => {
     if (!text) return <></>;
     if (!vocabList) return <>{text}</>;
     const handlerOnClick = (speech: string) => {
         if (onClick !== undefined) {
-            onClick(`${Domain}/database/speech/${speech}?${Date.now()}`);
+            onClick(speech);
         }
     };
     const fnRecurHalf = (text: string, inputs: any[]) => {
@@ -62,4 +60,4 @@ const Vocab: React.FC<VocabProps> = ({ text, vocabList, onClick }) => {
     );
 };
 
-export default React.memo(Vocab);
+export default React.memo(HighSentence);

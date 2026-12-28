@@ -19,7 +19,7 @@ const routes = [
         children: [
             {
                 index: true,
-                element: <Navigate to="home/1" replace />,
+                element: <Navigate to="read/1" replace />,
             },
             {
                 path: "read/:id",

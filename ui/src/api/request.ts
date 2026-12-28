@@ -1,9 +1,9 @@
 import axios, { AxiosInstance } from "axios";
 import { Response, RequestDataLogin } from "../types/Http";
-import { APIPrefix } from "../settings.js";
+import config from '../config';
 
 const instance: AxiosInstance = axios.create({
-    baseURL: `${APIPrefix}`,
+    baseURL: `${config.API_PREFIX}/`,
     timeout: 10000,
 });
 

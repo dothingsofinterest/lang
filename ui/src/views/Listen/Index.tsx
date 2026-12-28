@@ -3,11 +3,11 @@ import { Layout, Button } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import { RootState } from "../../stores";
 import { useSelector, useDispatch } from "react-redux";
-import { updateListenCurSentence } from "../../stores/reducers/status";
+import { updateCurSentence } from "../../stores/reducers/status";
 import { strip } from "../../utils/number";
 import Writable from "./Writable";
 import "./Index.scss";
-import { Domain } from "../../settings.js";
+import config from '.././../config';
 import Audio, { AudioRef } from "../Public/Audio";
 import { scriptRead, scriptSentenceList } from "../../api/requestAuth";
 import { useParams } from "react-router-dom";
@@ -35,25 +35,25 @@ const Index = () => {
     const [showAnswer, setShowAnswer] = useState<boolean>(false);
     const [playSpeed, setPlaySpeed] = useState<number>(1);
     const [version, setVersion] = useState<number>(0);
-    const curSentenceId = useSelector((state: RootState) => state.status.listenCurSentenceId);
+    const curSentence = useSelector((state: RootState) => state.status.curSentence);
     const refScrollbar = useRef<Scrollbars>(null);
     const refSentenceList = useRef<any[]>([]);
     const refSentenceMap = useRef(new Map<number, any>());
-    const refSentenceCurId = useRef<number>(curSentenceId);
+    const refCurSentence = useRef<any>(curSentence);
     const refPlaySpeed = useRef<number>(playSpeed);
     const refVideo = useRef<HTMLVideoElement>(null);
     const refAudioPay = useRef<AudioRef>(null);
     const handlerPanelPlay = () => {
         if (refVideo.current) {
-            const playSpeed = refPlaySpeed.current;
-            const sentenceList = refSentenceList.current;
-            const sentenceCurId = refSentenceCurId.current;
-            const sentenceCur = sentenceList.find(({ id }) => id === sentenceCurId);
-            const theSentence = sentenceCur ? sentenceCur : sentenceList[0];
-            if (theSentence && theSentence.startTime) {
-                refVideo.current.currentTime = theSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeed;
-                refVideo.current.play();
+            if (refCurSentence.current) {
+                const playSpeed = refPlaySpeed.current;
+                const sentenceList = refSentenceList.current;
+                const sentenceCur = sentenceList.find(({ id }) => id === refCurSentence.current.id);
+                if (sentenceCur && sentenceCur.startTime) {
+                    refVideo.current.currentTime = sentenceCur.startTime / 1000;
+                    refVideo.current.playbackRate = playSpeed;
+                    refVideo.current.play();
+                }
             }
         }
     };
@@ -69,44 +69,22 @@ const Index = () => {
             }
         }
     };
-    const handlerPanelPlayBackward = () => {
+    const handlerPanelPlayForBackward = (type: boolean) => {
         if (refVideo.current) {
-            const playSpeed = refPlaySpeed.current;
-            const sentenceList = refSentenceList.current;
-            const sentenceCurId = refSentenceCurId.current;
-            const curSentenceIndex = sentenceList.findIndex(({ id }) => id === sentenceCurId);
-            const lastSentenceIndex = curSentenceIndex - 1;
-            const lastSentence = sentenceList[lastSentenceIndex < 0 ? 0 : lastSentenceIndex];
-            if (lastSentence && lastSentence.startTime) {
-                refVideo.current.currentTime = lastSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeed;
-                refVideo.current.play();
-                refSentenceCurId.current = lastSentence.id;
-                dispatch(updateListenCurSentence(lastSentence.id));
-                const nextDom = refSentenceMap.current.get(lastSentence.id);
-                if (nextDom) {
-                    nextDom.reload();
-                }
-            }
-        }
-    };
-    const handlerPanelPlayForward = () => {
-        if (refVideo.current) {
-            const playSpeed = refPlaySpeed.current;
-            const sentenceList = refSentenceList.current;
-            const sentenceCurId = refSentenceCurId.current;
-            const curSentenceIndex = sentenceList.findIndex(({ id }) => id === sentenceCurId);
-            const nextSentenceIndex = curSentenceIndex + 1;
-            const nextSentence = sentenceList[nextSentenceIndex === sentenceList.length ? curSentenceIndex : nextSentenceIndex];
-            if (nextSentence && nextSentence.startTime) {
-                refVideo.current.currentTime = nextSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeed;
-                refVideo.current.play();
-                refSentenceCurId.current = nextSentence.id;
-                dispatch(updateListenCurSentence(nextSentence.id));
-                const nextDom = refSentenceMap.current.get(nextSentence.id);
-                if (nextDom) {
-                    nextDom.reload();
+            if (refCurSentence.current) {
+                const playSpeed = refPlaySpeed.current;
+                const sentenceList = refSentenceList.current;
+                const curSentenceIndex = sentenceList.findIndex(({ id }) => id === refCurSentence.current.id);
+                const theSentence = sentenceList[type ? curSentenceIndex + 1 : curSentenceIndex - 1];
+                if (theSentence && theSentence.startTime) {
+                    refVideo.current.currentTime = theSentence.startTime / 1000;
+                    refVideo.current.playbackRate = playSpeed;
+                    refVideo.current.play();
+                    dispatch(updateCurSentence((refCurSentence.current = theSentence)));
+                    const nextDom = refSentenceMap.current.get(theSentence.id);
+                    if (nextDom) {
+                        nextDom.reload();
+                    }
                 }
             }
         }
@@ -115,9 +93,8 @@ const Index = () => {
         const sentenceList = refSentenceList.current;
         if (sentenceList.length > 0) {
             const firstSentence = sentenceList[0];
-            refSentenceCurId.current = firstSentence.id;
             setVersion((prev) => prev + 1);
-            dispatch(updateListenCurSentence(firstSentence.id));
+            dispatch(updateCurSentence(firstSentence));
             if (refVideo.current) {
                 refVideo.current.currentTime = firstSentence.startTime / 1000;
                 refVideo.current.pause();
@@ -125,13 +102,13 @@ const Index = () => {
         }
     };
     const handlerVideoTimeUpdate = (e: any) => {
-        const sentenceList = refSentenceList.current;
-        const sentenceCurId = refSentenceCurId.current;
-        const sentenceCur = sentenceList.find(({ id }) => id === sentenceCurId);
-        const theSentence = sentenceCur ? sentenceCur : sentenceList[0];
-        if (theSentence) {
-            if (e.target.currentTime >= theSentence.endTime / 1000) {
-                refVideo.current?.pause();
+        if (refCurSentence.current) {
+            const sentenceList = refSentenceList.current;
+            const sentenceCur = sentenceList.find(({ id }) => id === refCurSentence.current.id);
+            if (sentenceCur && sentenceCur.endTime) {
+                if (e.target.currentTime >= sentenceCur.endTime / 1000) {
+                    refVideo.current?.pause();
+                }
             }
         }
     };
@@ -140,42 +117,26 @@ const Index = () => {
         const index = refSentenceList.current.findIndex(({ id }) => id === sentenceId);
         const nextSentence = refSentenceList.current[index + 1];
         if (nextSentence) {
-            refSentenceCurId.current = nextSentence.id;
+            dispatch(updateCurSentence(nextSentence));
             const nextDom = refSentenceMap.current.get(nextSentence.id);
             if (nextDom) {
                 nextDom.focusOnFirst();
             }
         }
     }, []);
-    const handlerPanelPlaySpeedUp = () => {
+    const handlerPanelPlaySpeed = (type: boolean) => {
         if (refVideo.current) {
-            const playSpeed = strip(refPlaySpeed.current + 0.2);
-            const playSpeedMax = playSpeed > 2 ? 2 : playSpeed;
-            const sentenceList = refSentenceList.current;
-            const sentenceCurId = refSentenceCurId.current;
-            const sentenceCur = sentenceList.find(({ id }) => id === sentenceCurId);
-            const theSentence = sentenceCur ? sentenceCur : sentenceList[0];
-            if (theSentence && theSentence.startTime) {
-                refVideo.current.currentTime = theSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeedMax;
-                refVideo.current.play();
-                setPlaySpeed(playSpeedMax);
-            }
-        }
-    };
-    const handlerPanelPlaySpeedDown = () => {
-        if (refVideo.current) {
-            const playSpeed = strip(refPlaySpeed.current - 0.2);
-            const playSpeedMin = playSpeed === 0 ? 0.2 : playSpeed;
-            const sentenceList = refSentenceList.current;
-            const sentenceCurId = refSentenceCurId.current;
-            const sentenceCur = sentenceList.find(({ id }) => id === sentenceCurId);
-            const theSentence = sentenceCur ? sentenceCur : sentenceList[0];
-            if (theSentence && theSentence.startTime) {
-                refVideo.current.currentTime = theSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeedMin;
-                refVideo.current.play();
-                setPlaySpeed(playSpeedMin);
+            if (refCurSentence.current) {
+                const playSpeed = strip(type ? refPlaySpeed.current + 0.2 : refPlaySpeed.current - 0.2);
+                const playSpeedProtected = type ? (playSpeed > 2 ? 2 : playSpeed) : playSpeed === 0 ? 0.2 : playSpeed;
+                const sentenceList = refSentenceList.current;
+                const sentenceCur = sentenceList.find(({ id }) => id === refCurSentence.current.id);
+                if (sentenceCur && sentenceCur.startTime) {
+                    refVideo.current.currentTime = sentenceCur.startTime / 1000;
+                    refVideo.current.playbackRate = playSpeedProtected;
+                    refVideo.current.play();
+                    setPlaySpeed(playSpeedProtected);
+                }
             }
         }
     };
@@ -201,6 +162,7 @@ const Index = () => {
         scriptSentenceList({ scriptId: id }).then((res) => {
             if (res.code === 1) {
                 refSentenceList.current = res.data;
+                dispatch(updateCurSentence(curSentence ? res.data.find((item: any) => item.id === curSentence.id) : res.data[0]));
             }
         });
         const videoElem = refVideo.current;
@@ -223,11 +185,11 @@ const Index = () => {
             }
             if (event.code === "ArrowUp") {
                 event.preventDefault();
-                handlerPanelPlaySpeedUp();
+                handlerPanelPlaySpeed(true);
             }
             if (event.code === "ArrowDown") {
                 event.preventDefault();
-                handlerPanelPlaySpeedDown();
+                handlerPanelPlaySpeed(false);
             }
         };
         window.addEventListener("keydown", keyboardEvenHandler);
@@ -237,29 +199,29 @@ const Index = () => {
                 videoElem.pause();
                 videoElem.removeAttribute("src");
                 videoElem.load();
-                dispatch(updateListenCurSentence(refSentenceCurId.current));
             }
         };
     }, []);
     useEffect(() => {
+        refCurSentence.current = curSentence;
         refPlaySpeed.current = playSpeed;
-    }, [playSpeed]);
+    }, [curSentence, playSpeed]);
     return (
         <Layout id="listen-index" className="main-inner">
             <div className="main-inner-item-aside">
                 <video style={{ width: "100%", maxHeight: "100%", margin: "0px auto" }} id="video" onTimeUpdate={handlerVideoTimeUpdate} ref={refVideo}>
-                    <source src={`${Domain}/database/${id}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
+                    <source src={`${config.STORAGE_FOLDER}/${id}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
                 </video>
             </div>
             <div className="main-inner-item-main" style={{ position: "relative", padding: "32px 0 0" }}>
                 <section id="panel">
-                    <Button icon={<FastBackwardOutlined />} className="btn" onClick={handlerPanelPlayBackward}></Button>
+                    <Button icon={<FastBackwardOutlined />} className="btn" onClick={(_) => handlerPanelPlayForBackward(false)}></Button>
                     <Button icon={showAnswer ? <EyeInvisibleOutlined /> : <EyeOutlined />} onClick={(_) => setShowAnswer(!showAnswer)} className="btn" />
                     <Button icon={<DashboardOutlined />} className="btn">
                         {playSpeed}
                     </Button>
                     <Button icon={<ClearOutlined />} className="btn" onClick={handlerPanelClearPlay}></Button>
-                    <Button icon={<FastForwardOutlined />} className="btn" onClick={handlerPanelPlayForward}></Button>
+                    <Button icon={<FastForwardOutlined />} className="btn" onClick={(_) => handlerPanelPlayForBackward(true)}></Button>
                 </section>
                 <Scrollbars ref={refScrollbar}>
                     <article id="script" key={version}>
@@ -278,12 +240,12 @@ const Index = () => {
                                                             {paragraph.sentences.map((sentence: any) =>
                                                                 // prettier-ignore
                                                                 <Writable 
-                                                                    key={sentence.id}
+                                                                    key={`${sentence.id}${Number(refCurSentence.current? sentence.startTime < refCurSentence.current.startTime: false)}`}
                                                                     id={sentence.id}
                                                                     ref={getRefCallback(sentence.id)}
                                                                     sentence={sentence} 
                                                                     showAnswer={showAnswer} 
-                                                                    active={sentence.id === refSentenceCurId.current}
+                                                                    filled={refCurSentence.current? sentence.startTime < refCurSentence.current.startTime: false}
                                                                     onComplete={handlerOnComplete} 
                                                                     />,
                                                             )}

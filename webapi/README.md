@@ -4,14 +4,17 @@ The API of this project.
 
 # How to run?
 
-1. tsc<br>
-2. npm run start<br>
+1. cd ./webapi<br>
+2. tsc<br>
+3. npm run start<br>
 
 # How to deploy?
 
-1. tsc<br>
-2. Deploy the compiled output in the folders of "dist" & "node_modules" to a Node.js environment.<br>
-3. Then start it: node dist/app.js<br>
+1. cd ./webapi<br>
+2. tsc<br>
+3. Through anyone way below:<br>
+   node dist/app.js<br>
+   pm2 start process.yaml<br>
 
 # Dependencies
 

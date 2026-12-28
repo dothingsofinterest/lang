@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Input, Button, Select, Upload, Drawer, Modal, Popconfirm, Divider, Pagination } from "antd";
 import { fnParseVocab } from "../../utils/script";
 import { fnBase64ToBlob } from "../../utils/util";
-import { Domain } from "../../settings.js";
+import config from '.././../config';
 import { md5 } from "js-md5";
 import Audio, { AudioRef } from "../Public/Audio";
 import { Scrollbars } from "react-custom-scrollbars-2";
@@ -54,8 +54,8 @@ interface ListQuery {
 
 const checkVocabDefinition = (text: string) => /^(.+) \| (.+) \| (.+)$/.test(text);
 
-const AssetsPrefix = `${Domain}/database`;
-const UploadPrefix = `${Domain}/upload/temp`;
+
+const UploadPrefix = `${config.UPLOAD_FOLDER}/temp`;
 
 const speechSpeedOptions = [
     { value: 150, label: "Normal" },
@@ -309,8 +309,8 @@ const Index: React.FC<Props> = ({ open, onClose, onSubmit }) => {
     const handlerVocabActivate = (vocab: Vocabulary) => {
         if (vocab) {
             const timestamp = Date.now();
-            refAudio.current?.play(`${AssetsPrefix}/speech/${vocab.speech}?${timestamp}`, 1);
-            setUploadImageTempURL(vocab.image ? `${AssetsPrefix}/images/${vocab.image}?${timestamp}` : ``);
+            refAudio.current?.play(`${config.STORAGE_FOLDER}/speech/${vocab.speech}?${timestamp}`, 1);
+            setUploadImageTempURL(vocab.image ? `${config.STORAGE_FOLDER}/images/${vocab.image}?${timestamp}` : ``);
             setVocab({
                 ...defaultVocab,
                 id: vocab.id,

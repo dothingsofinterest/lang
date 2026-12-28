@@ -3,17 +3,17 @@ import { Layout, Button, Modal } from "antd";
 import { Scrollbars } from "react-custom-scrollbars-2";
 import { RootState } from "../../stores";
 import { useSelector, useDispatch } from "react-redux";
-import { Domain } from "../../settings.js";
+import config from '.././../config';
 import { strip } from "../../utils/number";
 import Audio, { AudioRef } from "../Public/Audio";
-import Vocab from "./Vocab";
+import HighSentence from "./HighSentence";
 import { useParams, useSearchParams } from "react-router-dom";
 import "./Index.scss";
 // prettier-ignore
 import { 
-    updateReadCurSentence, 
     updateReadVideoCurrentTime, 
-    updateReadScrollPos
+    updateReadScrollPos,
+    updateCurSentence,
 } from "../../stores/reducers/status";
 // prettier-ignore
 import { 
@@ -49,6 +49,16 @@ const tokenize = (text: string) => {
     );
 };
 
+const sortVocabList = (list: any[]) => {
+    return list
+        .map((v) => {
+            const inputParts = v.definition.split(" | ");
+            v.reg = new RegExp(`(^| |-)${inputParts[0]}`, "i");
+            return v;
+        })
+        .sort((a, b) => a.definition.split(" | ")[0].length - b.definition.split(" | ")[0].length);
+};
+
 const defaultEditSentence = {
     scriptId: 0,
     paragraphId: 0,
@@ -77,15 +87,8 @@ const Index = () => {
     const [script, setScript] = useState<any>({});
     const [sentenceList, setSentenceList] = useState<any[]>([]);
     const [vocabList, setVocabList] = useState<any[]>([]);
-    const vocabListSorted = useMemo(() => {
-        const vocabListAdded = vocabList.map((v) => {
-            const inputParts = v.definition.split(" | ");
-            v.reg = new RegExp(`(^| |-)${inputParts[0]}`, "i");
-            return v;
-        });
-        return vocabListAdded.sort((a, b) => a.definition.split(" | ")[0].length - b.definition.split(" | ")[0].length);
-    }, [vocabList]);
-    const curSentence = useSelector((state: RootState) => (state.status.readCurSentence === null ? sentenceList[0] : state.status.readCurSentence));
+    const vocabListSorted = useMemo(() => sortVocabList(vocabList), [vocabList]);
+    const curSentence = useSelector((state: RootState) => state.status.curSentence);
     const [playSpeed, setPlaySpeed] = useState<number>(1);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editSentence, setEditSentence] = useState<any>(defaultEditSentence);
@@ -118,59 +121,34 @@ const Index = () => {
             }
         }
     };
-    const handlerPanelPlayBackward = () => {
+    const handlerPanelPlayForBackward = (type: boolean) => {
         if (refVideo.current) {
-            const playSpeed = refState.current.playSpeed;
-            const sentenceList = refState.current.sentenceList;
             const curSentence = refState.current.curSentence;
-            const curSentenceIndex = sentenceList.findIndex(({ id }) => id === curSentence.id);
-            const prevSentence = sentenceList[curSentenceIndex - 1];
-            if (prevSentence && prevSentence.startTime !== undefined) {
-                refVideo.current.currentTime = prevSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeed;
-                refVideo.current.play();
-                dispatch(updateReadCurSentence(prevSentence));
+            if (curSentence) {
+                const playSpeed = refState.current.playSpeed;
+                const sentenceList = refState.current.sentenceList;
+                const curSentenceIndex = sentenceList.findIndex(({ id }) => id === curSentence.id);
+                const theSentence = sentenceList[type ? curSentenceIndex + 1 : curSentenceIndex - 1];
+                if (theSentence && theSentence.startTime !== undefined) {
+                    refVideo.current.currentTime = theSentence.startTime / 1000;
+                    refVideo.current.playbackRate = playSpeed;
+                    refVideo.current.play();
+                    dispatch(updateCurSentence(theSentence));
+                }
             }
         }
     };
-    const handlerPanelPlayForward = () => {
+    const handlerPanelPlaySpeed = (type: boolean) => {
         if (refVideo.current) {
-            const playSpeed = refState.current.playSpeed;
-            const sentenceList = refState.current.sentenceList;
-            const curSentence = refState.current.curSentence;
-            const curSentenceIndex = sentenceList.findIndex(({ id }) => id === curSentence.id);
-            const nextSentence = sentenceList[curSentenceIndex + 1];
-            if (nextSentence && nextSentence.startTime !== undefined) {
-                refVideo.current.currentTime = nextSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeed;
-                refVideo.current.play();
-                dispatch(updateReadCurSentence(nextSentence));
-            }
-        }
-    };
-    const handlerPanelPlaySpeedUp = () => {
-        if (refVideo.current) {
-            const playSpeed = strip(refState.current.playSpeed + 0.2);
-            const playSpeedMax = playSpeed > 2 ? 2 : playSpeed;
             const curSentence = refState.current.curSentence;
             if (curSentence && curSentence.startTime !== undefined) {
-                refVideo.current.currentTime = curSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeedMax;
-                refVideo.current.play();
-                setPlaySpeed(playSpeedMax);
-            }
-        }
-    };
-    const handlerPanelPlaySpeedDown = () => {
-        if (refVideo.current) {
-            const playSpeed = strip(refState.current.playSpeed - 0.2);
-            const playSpeedMin = playSpeed === 0 ? 0.2 : playSpeed;
-            const curSentence = refState.current.curSentence;
-            if (curSentence && curSentence.startTime !== undefined) {
-                refVideo.current.currentTime = curSentence.startTime / 1000;
-                refVideo.current.playbackRate = playSpeedMin;
-                refVideo.current.play();
-                setPlaySpeed(playSpeedMin);
+                const playSpeed = strip(type ? refState.current.playSpeed + 0.2 : refState.current.playSpeed - 0.2);
+                if (playSpeed > 0 && playSpeed <= 2) {
+                    refVideo.current.currentTime = curSentence.startTime / 1000;
+                    refVideo.current.playbackRate = playSpeed;
+                    refVideo.current.play();
+                    setPlaySpeed(playSpeed);
+                }
             }
         }
     };
@@ -178,22 +156,24 @@ const Index = () => {
         if (refVideo.current) {
             refVideo.current.currentTime = 0;
             refVideo.current.pause();
-            dispatch(updateReadCurSentence(sentenceList[0]));
+            dispatch(updateCurSentence(sentenceList[0]));
             dispatch(updateReadVideoCurrentTime(0));
         }
     };
     const handlerPanelSentenceOpen = () => {
-        setEditSentence({
-            scriptId: curSentence.scriptId,
-            paragraphId: curSentence.paragraphId,
-            sentenceId: curSentence.id,
-            startTime: curSentence.startTime,
-            endTime: curSentence.endTime,
-            text: curSentence.text,
-            textArr: curSentence.text ? tokenize(curSentence.text) : [],
-            piece: curSentence.piece ? curSentence.piece.split("|").map((v: string) => Number(v)) : [],
-        });
-        setIsModalOpen(true);
+        if (curSentence) {
+            setEditSentence({
+                scriptId: curSentence.scriptId,
+                paragraphId: curSentence.paragraphId,
+                sentenceId: curSentence.id,
+                startTime: curSentence.startTime,
+                endTime: curSentence.endTime,
+                text: curSentence.text,
+                textArr: curSentence.text ? tokenize(curSentence.text) : [],
+                piece: curSentence.piece ? curSentence.piece.split("|").map((v: string) => Number(v)) : [],
+            });
+            setIsModalOpen(true);
+        }
     };
     const onClickConPlayback = () => {
         setConPlayback(!conPlayback);
@@ -210,7 +190,7 @@ const Index = () => {
                     const curSentenceIndex = sentenceList.findIndex(({ id }) => id === curSentence.id);
                     const nextSentence = sentenceList[curSentenceIndex + 1];
                     if (nextSentence) {
-                        dispatch(updateReadCurSentence(nextSentence));
+                        dispatch(updateCurSentence(nextSentence));
                     }
                 } else {
                     refVideo.current?.pause();
@@ -222,7 +202,7 @@ const Index = () => {
         const audio = refAudio.current;
         if (audio && speech) {
             audio.pause();
-            audio.play(speech, 1);
+            audio.play(`${config.STORAGE_FOLDER}/speech/${speech}?${Date.now()}`, 1);
         }
     }, []);
     const handleClickArticle = (e: React.MouseEvent) => {
@@ -274,7 +254,7 @@ const Index = () => {
                         if (res.code === 1) {
                             const listNew: any[] = res.data;
                             setSentenceList(res.data);
-                            dispatch(updateReadCurSentence(listNew.find(({ id }) => id === editSentence.sentenceId)));
+                            dispatch(updateCurSentence(listNew.find(({ id }) => id === editSentence.sentenceId)));
                         }
                     });
                 } else {
@@ -319,19 +299,19 @@ const Index = () => {
             }
             if (event.code === "ArrowLeft") {
                 event.preventDefault();
-                handlerPanelPlayBackward();
+                handlerPanelPlayForBackward(false);
             }
             if (event.code === "ArrowRight") {
                 event.preventDefault();
-                handlerPanelPlayForward();
+                handlerPanelPlayForBackward(true);
             }
             if (event.code === "ArrowUp") {
                 event.preventDefault();
-                handlerPanelPlaySpeedUp();
+                handlerPanelPlaySpeed(true);
             }
             if (event.code === "ArrowDown") {
                 event.preventDefault();
-                handlerPanelPlaySpeedDown();
+                handlerPanelPlaySpeed(false);
             }
         };
         window.addEventListener("keydown", keyboardEvenHandler);
@@ -353,11 +333,12 @@ const Index = () => {
         scriptSentenceList({ scriptId: id }).then((res) => {
             if (res.code === 1) {
                 setSentenceList(res.data);
+                let curSen = curSentence ? res.data.find((item: any) => item.id === curSentence.id) : res.data[0];
                 if (search) {
-                    const curSentenceIndex = res.data.findIndex((item: any) => item.text.includes(search));
-                    const curSentence = res.data[curSentenceIndex];
-                    dispatch(updateReadCurSentence(curSentence));
+                    const curSentenceIndexForSearch = res.data.findIndex((item: any) => item.text.includes(search));
+                    curSen = res.data[curSentenceIndexForSearch];
                 }
+                dispatch(updateCurSentence(curSen));
             }
         });
         scriptVocabList({ scriptId: id }).then((res) => {
@@ -374,25 +355,25 @@ const Index = () => {
         <Layout id="read-index" className="main-inner">
             <div className="main-inner-item-aside">
                 <video key={id} style={{ width: "100%", maxHeight: "100%", margin: "0px auto" }} id="video" onPlay={handlerVideoPlay} onPause={handlerVideoPause} onEnded={handlerVideoEnded} onTimeUpdate={handlerVideoTimeUpdate} ref={refVideo}>
-                    <source src={`${Domain}/database/${id}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
+                    <source src={`${config.STORAGE_FOLDER}/${id}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
                 </video>
             </div>
             <div className="main-inner-item-main" style={{ position: "relative", padding: "32px 0 0" }}>
                 <section id="panel">
                     <Button icon={<RedoOutlined />} onClick={handlerPanelPlay} className="btn-brass-dial"></Button>
-                    <Button icon={<FastBackwardOutlined />} onClick={handlerPanelPlayBackward} className="btn-brass-dial"></Button>
+                    <Button icon={<FastBackwardOutlined />} onClick={(_) => handlerPanelPlayForBackward(false)} className="btn-brass-dial"></Button>
                     <Button icon={<DashboardOutlined />} className="btn-brass-dial">
                         {playSpeed}
                     </Button>
                     <Button icon={conPlayback ? <BugFilled /> : <BugOutlined />} onClick={onClickConPlayback} className="btn-brass-dial"></Button>
-                    <Button icon={<FastForwardOutlined />} onClick={handlerPanelPlayForward} className="btn-brass-dial"></Button>
+                    <Button icon={<FastForwardOutlined />} onClick={(_) => handlerPanelPlayForBackward(true)} className="btn-brass-dial"></Button>
                     <Button icon={<ClearOutlined />} onClick={handlerPanelPlayClear} className="btn-brass-dial"></Button>
                     <Button icon={<HighlightOutlined />} onClick={handlerPanelSentenceOpen} className="btn-brass-dial"></Button>
                 </section>
                 <Scrollbars ref={refScrollbar}>
                     <article onClick={handleClickArticle} id="script" onFocus={() => alert(1)} onBlur={() => alert(2)}>
                         <React.Fragment>
-                            {script.title && <h1 className="title">{<Vocab text={script.title} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}</h1>}
+                            {script.title && <h1 className="title">{<HighSentence text={script.title} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}</h1>}
                             {script.scenes &&
                                 script.scenes.map((scene: any, index: any) => {
                                     return (
@@ -409,7 +390,7 @@ const Index = () => {
                                                                     key={sentence.id}
                                                                     ref={(el) => { el && (refSentenceMap.current.set(sentence.id, el)) }} 
                                                                     className={`sentence${curSentence && curSentence.id === sentence.id ? " matching" : ""}`}>
-                                                                        {<Vocab text={sentence.text} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}&nbsp;
+                                                                        {<HighSentence text={sentence.text} vocabList={vocabListSorted} onClick={handlerVocabOnClick} />}&nbsp;
                                                                 </span>,
                                                             )}
                                                         </p>

@@ -27,8 +27,8 @@ const manipulate = (sentence: any) => {
 interface WritableProps {
     id: number;
     sentence: any;
+    filled?: boolean;
     showAnswer?: boolean;
-    active?: boolean;
     onComplete?: (id: number) => void;
 }
 
@@ -41,20 +41,20 @@ export interface WritableRef {
 const Writable = React.forwardRef<WritableRef, WritableProps>(({ 
     id, 
     sentence, 
+    filled = false, 
     showAnswer = false, 
-    active = false, 
     onComplete 
 }, ref) => {
     if (!sentence) return <></>;
     const data = manipulate(sentence);
     const [version, setVersion] = useState<number>(0); 
-    const [pieceStack, setPieceStack] = useState<number[]>(data.piece); 
-    const refState = useRef({ pieceStack });
+    const [pieceStack, setPieceStack] = useState<number[]>(filled? []: data.piece); 
+    const refPieceStack = useRef(pieceStack);
     const refInputsMap = useRef(new Map<number, InputRef>());
     const refPendingFocus = useRef(false);
     const handlerOnType = (inputText: string, index: number) => {
         if (inputText === data.text[index]) {
-            const pieceStack = [...refState.current.pieceStack];
+            const pieceStack = [...refPieceStack.current];
             const pieceStackNew = pieceStack.filter((v) => v !== index);
             const curPieceIndex = pieceStack.findIndex((v) => v === index);
             const nextPieceValue = pieceStack[curPieceIndex + 1];
@@ -69,7 +69,7 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
         }
     };
     const handlerOnClick = (index: number) => {
-        const pieceStack = [...refState.current.pieceStack];
+        const pieceStack = [...refPieceStack.current];
         const exist = pieceStack.includes(index);
         if (!exist) {
             pieceStack.push(index);
@@ -82,7 +82,7 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
     };
     const handlerReload = () => {
         refPendingFocus.current = true;
-        refState.current = { pieceStack: data.piece };
+        refPieceStack.current = data.piece;
         setPieceStack(data.piece); // Reset PieceStack state
         setVersion(prev => prev + 1); // Clear input values
     };
@@ -91,7 +91,7 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
         reload: handlerReload
     }));
     useEffect(() => {
-        refState.current = { pieceStack };
+        refPieceStack.current = pieceStack;
     }, [pieceStack]);
     useLayoutEffect(() => {
         if (refPendingFocus.current) {
@@ -108,13 +108,13 @@ const Writable = React.forwardRef<WritableRef, WritableProps>(({
                         // prettier-ignore
                         <React.Fragment key={k}>
                             <Input 
-                                defaultValue={``}
+                                defaultValue={refPieceStack.current.includes(k)? ``: `${piece}`}
                                 className={showAnswer? "invisible": "visible"}
                                 ref={(el) => el && (refInputsMap.current.set(k, el))} 
                                 onBlur={(e) => handlerOnType(e.target.value, k)}
                                 onChange={(e) => handlerOnType(e.target.value, k)} 
                                 onClick={(_) => handlerOnClick(k)}
-                                style={{ width: `${piece.length + 2}ch`, background: !pieceStack.includes(k) || active === true ? "#8b8b8b": "#fff"}}
+                                style={{ width: `${piece.length + 2}ch`}}
                             />
                             <Input 
                                 value={piece}

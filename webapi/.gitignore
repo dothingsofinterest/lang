@@ -17,6 +17,8 @@
 
 # database
 /database/
+/storage/
+/data/
 
 # misc
 .DS_Store

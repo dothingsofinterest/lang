@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Layout, Input, Button } from "antd";
-import { updateLoadingVideoScriptIndexWaver, updateScriptVideoCurrentTime, updateVideoScriptWaveformZoom } from "../../stores/reducers/status";
+import { updateVideoScriptWaveformZoom } from "../../stores/reducers/status";
 import { RootState } from "../../stores";
 import { useSelector, useDispatch } from "react-redux";
 import { ScriptParagraphWithSentences, ScriptSentence, ScriptScene, ScriptRole } from "../../types/Data";
@@ -12,7 +12,7 @@ import PanelLines from "./PanelLines";
 import PanelRoles from "./PanelRoles";
 import PanelScenes from "./PanelScenes";
 import { strip } from "../../utils/number";
-import { Domain } from "../../settings.js";
+import config from '.././../config';
 import "./Index.scss";
 // prettier-ignore
 import { 
@@ -54,15 +54,11 @@ import { scriptParagraphList,
     audioClip
 } from "../../api/requestAuth";
 
-const AssetsPrefix = `${Domain}/database`;
-const UploadPrefix = `${Domain}/upload/temp`;
-
 const Index = () => {
     const { id: scriptId } = useParams();
     const dispatch = useDispatch();
-    const loading = useSelector((state: RootState) => state.status.loadingVideoScriptIndexWaver);
-    const videoCurrentTime = useSelector((state: RootState) => state.status.scriptVideoCurrentTime);
     const waveformZoom = useSelector((state: RootState) => state.status.videoScriptWaveformZoom);
+    const curSentence = useSelector((state: RootState) => state.status.curSentence);
     const [listParagraph, setListParagraph] = useState<ScriptParagraphWithSentences[]>([]);
     const [listScriptRole, setListScriptRole] = useState<ScriptRole[]>([]);
     const [listScriptScene, setListScriptScene] = useState<ScriptScene[]>([]);
@@ -74,6 +70,7 @@ const Index = () => {
     const [clipTimeStart, setClipTimeStart] = useState<number>(0);
     const [clipTimeEnd, setClipTimeEnd] = useState<number>(1);
     const [clipLink, setClipLink] = useState("");
+    const [videoPlayTime, setVideoPlayTime] = useState(curSentence ? curSentence.startTime / 1000 : 0);
     const refVideo = useRef<HTMLVideoElement>(null);
     const refSlider = useRef<HTMLInputElement>(null);
     const refWavesurfer = useRef<WaveSurfer | null>(null);
@@ -222,8 +219,8 @@ const Index = () => {
             const precision = Number(strip(floatTime).toFixed(3));
             refVideo.current.currentTime = precision;
             refWavesurfer.current?.seekTo(precision / refWavesurfer.current.getDuration());
-            dispatch(updateScriptVideoCurrentTime(precision));
             await navigator.clipboard.writeText(`${precision}`);
+            setVideoPlayTime(precision);
         }
     };
     const handlerVideoPlayForward = async () => {
@@ -232,15 +229,15 @@ const Index = () => {
             const precision = Number(strip(floatTime).toFixed(3));
             refVideo.current.currentTime = precision;
             refWavesurfer.current?.seekTo(precision / refWavesurfer.current.getDuration());
-            dispatch(updateScriptVideoCurrentTime(precision));
             await navigator.clipboard.writeText(`${precision}`);
+            setVideoPlayTime(precision);
         }
     };
     const handlerClip = () => {
         if (clipTimeEnd > clipTimeStart) {
             audioClip({ scriptId, start: clipTimeStart, end: clipTimeEnd }).then((res) => {
                 if (res.code === 1) {
-                    setClipLink(`${UploadPrefix}/${res.data}`);
+                    setClipLink(`${config.UPLOAD_FOLDER}/temp/${res.data}`);
                 } else {
                     alert("Failed");
                 }
@@ -275,19 +272,17 @@ const Index = () => {
         fnLocateCurrentTime(v);
     };
     const handlerVideoTagOnEnded = () => {
-        dispatch(updateScriptVideoCurrentTime(0));
         setPlayButton(<PlayCircleOutlined />);
     };
     const handlerVideoTagOnPaused = async (e: any) => {
-        const precesion = Number(strip(e.target.currentTime).toFixed(3));
-        dispatch(updateScriptVideoCurrentTime(precesion));
-        await navigator.clipboard.writeText(`${precesion}`);
+        const precision = Number(strip(e.target.currentTime).toFixed(3));
+        await navigator.clipboard.writeText(`${precision}`);
+        setVideoPlayTime(precision);
     };
     const handlerCreateWaver = async () => {
         if (!refWavesurfer.current) {
             try {
-                dispatch(updateLoadingVideoScriptIndexWaver(1));
-                const res = await fetch(`${AssetsPrefix}/${scriptId}/audiowaveform.json?${Date.now()}`);
+                const res = await fetch(`${config.STORAGE_FOLDER}/${scriptId}/audiowaveform.json?${Date.now()}`);
                 const jsonData = await res.json();
                 if (jsonData.data.length > 0) {
                     refWavesurfer.current = WaveSurfer.create({
@@ -306,18 +301,20 @@ const Index = () => {
                     });
                     refWavesurfer.current.on("click", async () => {
                         const currentTime = refWavesurfer.current?.getCurrentTime() || 0;
-                        const precesion = Number(strip(currentTime).toFixed(3));
-                        dispatch(updateScriptVideoCurrentTime(precesion));
-                        await navigator.clipboard.writeText(`${precesion}`);
+                        const precision = Number(strip(currentTime).toFixed(3));
+                        await navigator.clipboard.writeText(`${precision}`);
+                        setVideoPlayTime(precision);
                     });
                     refWavesurfer.current.on("loading", (percent) => {
                         // console.log("Loading", percent + "%");
                     });
                     refWavesurfer.current.once("ready", (duration) => {
                         console.log("Ready", duration + "s");
-                        refWavesurfer.current?.seekTo(videoCurrentTime / refWavesurfer.current.getDuration());
-                        refWavesurfer.current?.zoom(waveformZoom);
-                        dispatch(updateLoadingVideoScriptIndexWaver(0));
+                        if (curSentence) {
+                            const realStartTime = curSentence.startTime / 1000;
+                            refWavesurfer.current?.seekTo(realStartTime / refWavesurfer.current.getDuration());
+                            refWavesurfer.current?.zoom(waveformZoom);
+                        }
                     });
                     refWavesurfer.current.once("decode", () => {
                         refSlider.current?.addEventListener("input", (e: any) => {
@@ -413,7 +410,6 @@ const Index = () => {
         if (refVideo.current) {
             refVideo.current.currentTime = time;
             refWavesurfer.current?.seekTo(time / refWavesurfer.current.getDuration());
-            dispatch(updateScriptVideoCurrentTime(time));
         }
     };
     useEffect(() => {
@@ -432,6 +428,7 @@ const Index = () => {
             }
         };
         window.addEventListener("keydown", keyboardEvenHandler);
+        handlerCreateWaver();
         return () => {
             window.removeEventListener("keydown", keyboardEvenHandler);
             if (refWavesurfer.current) {
@@ -444,7 +441,7 @@ const Index = () => {
         <Layout id="script-index" className="main-inner" style={{ position: "relative", padding: "0 0 178px", margin: "0" }}>
             <div className="main-inner-item-aside">
                 <video style={{ width: "100%", margin: "0 auto" }} id="video" onPause={handlerVideoTagOnPaused} onEnded={handlerVideoTagOnEnded} ref={refVideo}>
-                    <source src={`${AssetsPrefix}/${scriptId}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
+                    <source src={`${config.STORAGE_FOLDER}/${scriptId}/video.mp4`} type="video/mp4" /> Your browser does not support video tag.
                 </video>
             </div>
             <div className="main-inner-item-main">
@@ -499,11 +496,11 @@ const Index = () => {
             </div>
             <div className="main-inner-item-footer" style={{ height: "178px", position: "absolute", bottom: "0", left: "0" }}>
                 <div className="panel">
-                    <Button className="item" icon={<RedoOutlined />} onClick={handlerCreateWaver} loading={!!loading} />
+                    <Button className="item" icon={<RedoOutlined />} onClick={handlerCreateWaver} />
                     <Button className="item" icon={<FastBackwardOutlined />} onClick={handlerVideoPlayBackward} />
                     <Button className="item" icon={playButton} onClick={handlerVideoPlay} />
                     <Button className="item" icon={<FastForwardOutlined />} onClick={handlerVideoPlayForward} />
-                    <Input className="item" value={videoCurrentTime} onChange={(e) => handlerCurrentTime(e.target.value)} />
+                    <Input className="item" value={videoPlayTime} onChange={(e) => handlerCurrentTime(e.target.value)} />
                     <Input className="item" value={clipTimeStart} onChange={(e) => setClipTimeStart(Number(e.target.value))} style={{ flex: "0 0 80px" }} />
                     <Input className="item" value={clipTimeEnd} onChange={(e) => setClipTimeEnd(Number(e.target.value))} style={{ flex: "0 0 80px" }} />
                     <Button className="item" icon={<RedoOutlined />} onClick={handlerClip} style={{ flex: "0 0 40px" }} />

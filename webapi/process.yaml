@@ -1,0 +1,17 @@
+apps:
+    - script: "dist/app.js"
+      name: "lang-api"
+      exec_mode: "cluster"
+      watch: false
+      instances: 1
+      ignoreWatch:
+          - "node_modules"
+      instance_var: "NODE_APP_INSTANCE"
+      log_date_format: "YYYY-MM-DD"
+      max_size: 10M
+      max_file: 5
+      error_file: "D:/Downloads/nodelog/pm2/lang-api/error.log"
+      out_file: "D:/Downloads/nodelog/pm2/lang-api/out.log"
+      pid_file: "D:/Downloads/nodelog/pm2/lang-api/pid.log"
+      env:
+          NODE_ENV: "production"

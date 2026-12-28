@@ -1,11 +1,11 @@
 import axios, { AxiosInstance } from "axios";
-import { APIPrefix } from "../settings.js";
 import { Response, RequestDataUpdatePassword } from "../types/Http";
 import store from "../stores";
 import { clearToken } from "../stores/reducers/auth";
+import config from "../config";
 
 const requestInstance: AxiosInstance = axios.create({
-    baseURL: APIPrefix,
+    baseURL: `${config.API_PREFIX}/`,
     timeout: 1800000,
 });
 

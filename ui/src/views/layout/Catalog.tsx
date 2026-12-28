@@ -12,13 +12,7 @@ import "./Catalog.scss";
 // prettier-ignore
 import { 
     updateCatalogFolding,
-    updateReadCurSentence, 
-    updateVocabMeaningCur, 
-    updateVocabMeaningCurIndex, 
-    updateVocabListenCur, 
-    updateVocabListenCurIndex,
-    updateExampleCur, 
-    updateExampleCurIndex
+    updateCurSentence,
 } from "../../stores/reducers/status";
 
 interface CatalogListParams {
@@ -81,13 +75,7 @@ const Catalog = () => {
         dispatch(updateCatalogFolding(!catalogFolding));
     };
     const handlerClearStatus = () => {
-        dispatch(updateReadCurSentence(null));
-        dispatch(updateVocabMeaningCur(null));
-        dispatch(updateVocabMeaningCurIndex(0));
-        dispatch(updateVocabListenCur(null));
-        dispatch(updateVocabListenCurIndex(0));
-        dispatch(updateExampleCur(null));
-        dispatch(updateExampleCurIndex(0));
+        dispatch(updateCurSentence(null));
     };
     const apiGetCatalog = async (catalogListParams: CatalogListParams) => {
         const res = await scriptList({
